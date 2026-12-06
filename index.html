@@ -1,0 +1,824 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Музей Темуридов 3D</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Forum&family=Manrope:wght@400;500;600;700&display=swap" rel="stylesheet">
+<style>
+/* VOICE  occasion: hushed, ceremonial museum night, a guide speaking softly
+   IDEA   the rotunda itself: you stand under the ribbed dome, the HUD is a museum guidebook in glass and gold
+   PICTURE the live 3D hall fills the screen; god rays, dust, gilded dome, Quran under glass
+   COLOUR Samarkand blue #0A192F ground, azure #1E6B7B support, gold #D4AF37 accent, marble #F8F5EE ink
+   TYPE   Forum (inscriptional capitals) + Manrope
+   LAYOUT full-bleed scene; brand + radar top-left, card slides from right, route bar bottom; phone: card becomes a bottom sheet, subtitles go top */
+:root{color-scheme:dark;--blue:#0A192F;--azure:#1E6B7B;--gold:#D4AF37;--marble:#F8F5EE;--glass:rgba(10,25,47,.62);--line:rgba(212,175,55,.34);--muted:rgba(248,245,238,.74);--sl:env(safe-area-inset-left,0px);--sr:env(safe-area-inset-right,0px);--st:env(safe-area-inset-top,0px);--sb:env(safe-area-inset-bottom,0px)}
+:root[data-theme=light],:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+[hidden]{display:none!important}
+html,body{height:100%;margin:0}
+body{background:radial-gradient(circle at 70% 30%,#12305a,#050b16 70%);color:var(--marble);font:16px/1.55 Manrope,system-ui,sans-serif;overflow:hidden;-webkit-tap-highlight-color:transparent}
+#c{position:fixed;inset:0;width:100%;height:100%;display:block;touch-action:none;cursor:grab;outline:none}
+#c.drag{cursor:grabbing}
+#c.hot{cursor:pointer}
+button{font:inherit;color:inherit;cursor:pointer}
+h1,h2{font-family:Forum,Georgia,serif;font-weight:400;line-height:1.05;letter-spacing:-.01em;margin:0;text-wrap:balance}
+.glass{background:var(--glass);-webkit-backdrop-filter:blur(16px) saturate(1.25);backdrop-filter:blur(16px) saturate(1.25);border:1px solid var(--line);border-radius:16px}
+.btn{min-height:44px;padding:0 18px;border-radius:999px;border:1px solid var(--line);background:rgba(248,245,238,.06);display:inline-flex;align-items:center;justify-content:center;gap:8px;font-weight:600;font-size:15px;white-space:nowrap;transition:background .2s,border-color .2s,color .2s}
+.btn:hover{background:rgba(212,175,55,.16);border-color:var(--gold)}
+.btn:focus-visible,.ib:focus-visible,#steps button:focus-visible{outline:2px solid var(--gold);outline-offset:2px}
+.btn.primary{background:var(--gold);color:var(--blue);border-color:var(--gold)}
+.btn.primary:hover{background:#e8c858}
+.btn[disabled]{opacity:.4;cursor:default;pointer-events:none}
+.btn svg,.ib svg{width:18px;height:18px;flex:none}
+.ib{width:44px;height:44px;border-radius:50%;border:1px solid var(--line);background:rgba(248,245,238,.05);display:grid;place-items:center;padding:0}
+.ib[aria-pressed=false]{opacity:.5}
+.ib:hover{border-color:var(--gold)}
+/* start screen */
+#start{position:fixed;inset:0;z-index:20;display:grid;align-items:end;padding:max(7vh,28px) max(6vw,20px) max(7vh,28px) max(6vw,20px,var(--sl));background:linear-gradient(90deg,rgba(5,12,26,.95) 0%,rgba(5,12,26,.78) 36%,rgba(5,12,26,.08) 72%),linear-gradient(0deg,rgba(5,12,26,.8),transparent 40%);transition:opacity 1s}
+#start.gone{opacity:0;pointer-events:none}
+.si{max-width:640px}
+.emb{width:58px;height:58px;color:var(--gold);display:block}
+#start h1{font-size:clamp(40px,6.2vw,78px);margin:18px 0 16px}
+.lead{font-size:17px;color:var(--muted);max-width:50ch;margin:0 0 26px}
+.row{display:flex;flex-wrap:wrap;gap:12px;align-items:center}
+.load{margin-top:22px;font-size:14px;color:var(--muted)}
+.pb{height:2px;background:rgba(248,245,238,.15);margin-top:8px;max-width:320px;border-radius:2px;overflow:hidden}
+.pb i{display:block;height:100%;width:3%;background:var(--gold);transition:width .35s}
+.note{font-size:13px;color:rgba(248,245,238,.55);margin:18px 0 0;max-width:56ch}
+/* hud */
+.hud{opacity:0;pointer-events:none;transition:opacity .7s}
+body.on .hud{opacity:1;pointer-events:auto}
+#top{position:fixed;z-index:5;top:calc(12px + var(--st));left:calc(12px + var(--sl));display:flex;align-items:center;gap:8px;padding:6px 6px 6px 14px}
+#top b{font-family:Forum,serif;font-weight:400;font-size:20px;line-height:1.1;margin-right:6px}
+#mapw{position:fixed;z-index:5;top:calc(80px + var(--st));left:calc(12px + var(--sl));padding:6px;border-radius:50%}
+#map{width:150px;height:150px;display:block;border-radius:50%;cursor:crosshair}
+#bar{position:fixed;z-index:6;left:50%;transform:translateX(-50%);bottom:calc(14px + var(--sb));display:flex;align-items:center;gap:8px;padding:8px;width:min(1040px,calc(100% - 24px))}
+#bar .prog{position:absolute;left:18px;right:18px;top:-1px;height:2px;background:rgba(248,245,238,.12);border-radius:2px;overflow:hidden}
+#bar .prog i{display:block;height:100%;width:20%;background:var(--gold);transition:width .6s}
+#steps{list-style:none;margin:0;padding:0;display:flex;flex:1;gap:2px}
+#steps li{flex:1}
+#steps button{width:100%;min-height:44px;white-space:nowrap;overflow:hidden;border:0;background:transparent;border-radius:12px;display:flex;align-items:center;gap:8px;padding:4px 8px;text-align:left;color:var(--muted);font-size:13px;line-height:1.2}
+#steps button:hover{background:rgba(248,245,238,.07)}
+#steps b{flex:none;width:26px;height:26px;border-radius:50%;border:1px solid var(--line);display:grid;place-items:center;font-size:13px;font-weight:600;color:var(--marble)}
+#steps .done b{background:rgba(212,175,55,.28)}
+#steps .cur button{background:rgba(212,175,55,.14);color:var(--marble)}
+#steps .cur b{background:var(--gold);color:var(--blue);border-color:var(--gold)}
+body.free #steps .cur button{background:transparent}
+body.free #steps .cur b{background:rgba(212,175,55,.28);color:var(--marble)}
+#bNext.pulse{animation:pl 1.6s ease-in-out infinite;border-color:var(--gold)}
+@keyframes pl{50%{background:rgba(212,175,55,.32)}}
+#subs{position:fixed;z-index:6;left:50%;bottom:calc(92px + var(--sb));width:min(780px,calc(100% - 24px));padding:12px 18px;opacity:0;transform:translate(-50%,10px);transition:opacity .35s,transform .35s,left .5s,width .5s;pointer-events:none}
+#subs.show{opacity:1;transform:translate(-50%,0)}
+#subs span{display:block;font-size:13px;color:var(--gold);margin-bottom:2px}
+#subs p{margin:0;font-size:18px;line-height:1.45}
+#card{position:fixed;z-index:7;top:calc(12px + var(--st));right:calc(12px + var(--sr));bottom:calc(90px + var(--sb));width:min(400px,42vw);padding:22px 22px 18px;overflow:auto;overscroll-behavior:contain;transform:translateX(calc(100% + 40px));transition:transform .55s cubic-bezier(.2,.8,.2,1)}
+#card.open{transform:none}
+#card h2{font-size:clamp(28px,2.6vw,36px);margin:6px 44px 14px 0}
+#cClose{position:absolute;top:12px;right:12px}
+.where{font-size:13px;color:var(--gold);margin:0}
+#cFacts{display:grid;grid-template-columns:auto minmax(0,1fr);gap:8px 14px;margin:0 0 16px;padding:12px 0;border-block:1px solid rgba(212,175,55,.24)}
+#cFacts dt{font-family:Forum,serif;font-size:20px;line-height:1.2;color:var(--gold);white-space:nowrap}
+#cFacts dd{margin:0;font-size:14px;line-height:1.4;color:var(--muted);align-self:center}
+#cBody p{margin:0 0 12px;font-size:15px}
+#cQuote{margin:16px 0;padding:14px 16px;border-radius:12px;background:rgba(30,107,123,.3);font-family:Forum,serif;font-size:20px;line-height:1.35}
+#cQuote cite{display:block;margin-top:8px;font:13px/1.4 Manrope,sans-serif;color:var(--gold);font-style:normal}
+.cact{display:flex;flex-wrap:wrap;gap:8px;margin-top:6px}
+#tip{position:fixed;z-index:8;pointer-events:none;padding:6px 12px;font-size:14px;border-radius:10px;opacity:0;transition:opacity .15s;white-space:nowrap}
+#tip.show{opacity:1}
+#insp{position:fixed;z-index:8;top:calc(14px + var(--st));left:50%;transform:translateX(-50%);display:none;align-items:center;gap:12px;padding:6px 6px 6px 16px;font-size:14px;max-width:calc(100% - 24px)}
+body.inspect #insp{display:flex}
+body.inspect #card,body.inspect #mapw{opacity:0;pointer-events:none}
+#toast{position:fixed;z-index:8;left:50%;top:calc(16px + var(--st));transform:translate(-50%,-12px);padding:10px 16px;font-size:14px;opacity:0;transition:opacity .4s,transform .4s;pointer-events:none;width:max-content;max-width:calc(100% - 24px);text-align:center}
+#toast.show{opacity:1;transform:translate(-50%,0)}
+@media(min-width:701px){body.cardopen #subs{left:calc((100% - 424px)/2);width:min(780px,calc(100% - 460px))}}
+#steps span{overflow:hidden;text-overflow:ellipsis}
+@media(max-width:1180px){#steps span{display:none}#steps button{justify-content:center}}
+@media(max-width:700px){
+ #top b{font-size:17px}
+ #mapw{top:calc(12px + var(--st));left:auto;right:calc(12px + var(--sr));padding:4px}
+ #map{width:84px;height:84px}
+ #bar{width:calc(100% - 16px);bottom:calc(8px + var(--sb));gap:4px;padding:6px}
+ #bar .lbl{display:none}
+ #bar .btn{padding:0 12px}
+ #steps button{padding:4px 2px}
+ #subs{top:calc(106px + var(--st));bottom:auto;transform:translate(-50%,-10px);width:calc(100% - 16px);padding:10px 14px}
+ #subs p{font-size:16px}
+ #card{top:auto;left:calc(8px + var(--sl));right:calc(8px + var(--sr));width:auto;bottom:calc(70px + var(--sb));max-height:48%;padding:18px 16px 14px;transform:translateY(calc(100% + 90px))}
+ #card h2{font-size:28px}
+ #start{background:linear-gradient(0deg,rgba(5,12,26,.97) 0%,rgba(5,12,26,.82) 55%,rgba(5,12,26,.15) 100%)}
+ #toast{top:auto;bottom:calc(76px + var(--sb))}
+ #insp{top:calc(70px + var(--st));font-size:13px;padding-left:12px}
+}
+@media(prefers-reduced-motion:reduce){*{transition:none!important;animation:none!important}}
+</style>
+</head>
+<body>
+<canvas id="c" tabindex="0" aria-label="3D-зал музея: перетаскивайте, чтобы осмотреться"></canvas>
+
+<section id="start">
+ <div class="si">
+  <svg class="emb" viewBox="0 0 64 64" fill="none" stroke="currentColor" stroke-width="2"><path d="M32 4l8 12 14-2-2 14 12 8-12 8 2 14-14-2-8 12-8-12-14 2 2-14-12-8 12-8-2-14 14 2z"/><path d="M32 18l5 8 9-1-1 9 7 6-7 6 1 9-9-1-5 8-5-8-9 1 1-9-7-6 7-6-1-9 9 1z" opacity=".6"/><circle cx="32" cy="32" r="5" fill="currentColor"/></svg>
+  <h1>Государственный музей истории Темуридов</h1>
+  <p class="lead">Виртуальная прогулка по ротонде в Ташкенте: пять остановок с аудиогидом, свободный осмотр зала и экспонаты, которые можно рассмотреть вблизи.</p>
+  <div class="row">
+   <button class="btn primary" id="bStart" disabled>Начать экскурсию</button>
+   <button class="btn" id="bFree" disabled>Свободный осмотр</button>
+   <button class="btn" id="bMusic0" aria-pressed="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M9 18V5l11-2v13"/><circle cx="6" cy="18" r="3"/><circle cx="17" cy="16" r="3"/></svg><span>Музыка: дутар и най</span></button>
+  </div>
+  <div class="load"><span id="loadT">Загрузка 3D-движка…</span><div class="pb"><i id="pbI"></i></div></div>
+  <p class="note">Зал — художественная 3D-реконструкция, а не обмерная копия здания. Голос гида синтезирует ваш браузер; если русского голоса нет, рассказ идёт субтитрами.</p>
+ </div>
+</section>
+
+<header id="top" class="glass hud">
+ <b>Музей Темуридов</b>
+ <button class="ib" id="bMusic" aria-pressed="true" aria-label="Фоновая музыка" title="Фоновая музыка"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M9 18V5l11-2v13"/><circle cx="6" cy="18" r="3"/><circle cx="17" cy="16" r="3"/></svg></button>
+ <button class="ib" id="bVoice" aria-pressed="true" aria-label="Голос гида" title="Голос гида"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M11 5L6 9H2v6h4l5 4z"/><path d="M15.5 8.5a5 5 0 010 7M19 5a10 10 0 010 14"/></svg></button>
+</header>
+<div id="mapw" class="glass hud"><canvas id="map" aria-label="Мини-карта зала"></canvas></div>
+
+<aside id="card" class="glass" aria-hidden="true">
+ <button class="ib" id="cClose" aria-label="Закрыть карточку"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M6 6l12 12M18 6L6 18"/></svg></button>
+ <p class="where" id="cWhere"></p>
+ <h2 id="cTitle"></h2>
+ <dl id="cFacts"></dl>
+ <div id="cBody"></div>
+ <blockquote id="cQuote"><span id="cQt"></span><cite id="cQs"></cite></blockquote>
+ <div class="cact">
+  <button class="btn" id="cInspect"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="11" cy="11" r="7"/><path d="M21 21l-5-5M11 8v6M8 11h6"/></svg>Рассмотреть ближе</button>
+  <button class="btn" id="cListen"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M3 14v-2a9 9 0 0118 0v2"/><path d="M21 15a2 2 0 01-2 2h-1v-6h1a2 2 0 012 2zM3 15a2 2 0 002 2h1v-6H5a2 2 0 00-2 2z"/></svg>Слушать</button>
+ </div>
+</aside>
+
+<div id="subs" class="glass" aria-live="polite"><span id="subS">Гид</span><p id="subT"></p></div>
+
+<nav id="bar" class="glass hud" aria-label="Маршрут экскурсии">
+ <div class="prog"><i id="progI"></i></div>
+ <button class="btn" id="bPrev" aria-label="Назад"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M15 18l-6-6 6-6"/></svg><span class="lbl">Назад</span></button>
+ <ol id="steps"></ol>
+ <button class="btn" id="bPause" aria-label="Пауза гида"><svg viewBox="0 0 24 24" fill="currentColor" id="pIco"><path d="M7 5h3v14H7zM14 5h3v14h-3z"/></svg><span class="lbl" id="pLbl">Пауза гида</span></button>
+ <button class="btn" id="bNext" aria-label="Далее"><span class="lbl">Далее</span><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M9 18l6-6-6-6"/></svg></button>
+ <button class="btn" id="bMode" aria-label="Свободный осмотр"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M2 12s4-7 10-7 10 7 10 7-4 7-10 7S2 12 2 12z"/><circle cx="12" cy="12" r="3"/></svg><span class="lbl" id="mLbl">Свободный осмотр</span></button>
+</nav>
+
+<div id="insp" class="glass"><span>Вращайте экспонат; колесо или щипок приближают</span><button class="btn" id="bBack">Вернуться</button></div>
+<div id="tip" class="glass"></div>
+<div id="toast" class="glass"></div>
+
+<script src="https://cdn.jsdelivr.net/npm/three@0.149.0/build/three.min.js"></script>
+<script>
+{
+const $=s=>document.querySelector(s);
+const PI=Math.PI,TAU=PI*2,D=PI/180;
+const loadT=$('#loadT'),pbI=$('#pbI');
+const prog=(p,t)=>{pbI.style.width=p+'%';if(t)loadT.textContent=t};
+const tick=()=>new Promise(r=>setTimeout(r,16));
+if(!window.THREE){prog(0,'Не удалось загрузить Three.js. Проверьте соединение и обновите страницу.');throw new Error('no three')}
+const mobile=matchMedia('(max-width:700px),(pointer:coarse)').matches;
+const reduce=matchMedia('(prefers-reduced-motion: reduce)').matches;
+const R=14;
+const V=(x=0,y=0,z=0)=>new THREE.Vector3(x,y,z);
+const bayA=k=>(90+k*45)*D;
+const onWall=(a,r,y)=>V(Math.cos(a)*r,y,Math.sin(a)*r);
+const bayP=(k,z,y)=>onWall(bayA(k),R-.15-z,y);
+const viewBay=(k,dist,lookY=1.4,camY=1.7)=>({pos:onWall(bayA(k),12.9-dist,camY),look:onWall(bayA(k),12.9,lookY)});
+
+/* ---------------- content ---------------- */
+const EX={
+ entrance:{label:'Вход и история музея',title:'Государственный музей истории Темуридов',bay:0,
+  facts:[['18.10.1996','Открытие музея к 660-летию Амира Темура'],['1336','Год рождения Амира Темура'],['Ташкент','Центр города, рядом со сквером Амира Темура']],
+  body:['Круглое здание под бирюзовым ребристым куполом построено по мотивам архитектуры Мавераннахра XIV–XV веков. В собрании музея — рукописи, монеты, оружие, ювелирные изделия, керамика и копии документов эпохи Темуридов.','Центральный зал-ротонда задуман как единое пространство: под куполом сходятся история державы, её законы, наука и искусство.'],
+  quote:['Если хочешь узнать о нашем могуществе — посмотри на наши здания.','Изречение, приписываемое Амиру Темуру'],
+  hs:onWall(bayA(0),11.4,2.3),view:{pos:V(0,1.7,7.4),look:V(0,2.8,13.5)}},
+ quran:{label:'Усмановский Коран',title:'Усмановский Коран',
+  facts:[['VII–VIII вв.','Время создания рукописи'],['куфи','Почерк; текст написан на пергаменте'],['1997','Внесён в реестр «Память мира» ЮНЕСКО']],
+  body:['По преданию, этот Коран принадлежал третьему праведному халифу Усману и был привезён в Самарканд Амиром Темуром.','В 1869 году рукопись вывезли в Санкт-Петербург, а в 1924 году вернули в Туркестан. Подлинник хранится в Ташкенте, в комплексе Хазрати Имам; в центре ротонды — его копия на резной подставке-рахле.'],
+  quote:null,hs:V(0,2.62,0),view:{pos:V(0,1.75,3.7),look:V(0,1.45,0)},
+  inspect:{t:V(0,1.62,0),d:1.55,min:1.15,max:3,full:true}},
+ origin:{label:'Истоки: юность Темура',title:'Юность Темура: Кеш и Шахрисабз',bay:1,
+  facts:[['9.04.1336','Родился в Ходжа-Ильгаре близ Кеша'],['1370','Провозглашён правителем в Балхе'],['Самарканд','Столица новой державы']],
+  body:['Отец Темура, эмир Тарагай, принадлежал к тюркскому племени барлас. Юность будущего правителя прошла в долине Кашкадарьи, где он рано проявил себя как воин и организатор.','В витрине — реконструкции вооружения XIV века: изогнутый меч с позолоченной рукоятью и шлем с высоким навершием.','В родном Шахрисабзе Темур позже возвёл дворец Ак-Сарай; уцелевший портал поднимается почти на 40 метров.'],
+  quote:['Опыт показал мне: девять десятых дел государства решаются советом, обдуманностью и осторожностью и лишь одна десятая — мечом.','«Уложения Темура», пересказ'],
+  hs:bayP(1,1.2,2.45),view:viewBay(1,5.2,1.3),inspect:{t:bayP(1,.9,1.2),d:1.7,min:.95,max:3}},
+ laws:{label:'«Уложения Темура»',title:'«Уложения Темура» и дипломатия',bay:2,
+  facts:[['Тузуклари','Свод о правлении, войске и справедливости'],['1402–1403','Переписка с королём Франции Карлом VI'],['1404','Кастильское посольство Клавихо в Самарканде']],
+  body:['Уложения состоят из двух частей: рассказа о жизни и походах Темура и наставлений о том, как управлять страной, выбирать советников и вести войско.','Письмо Темура королю Франции Карлу VI хранится в Национальном архиве Франции. Посол короля Кастилии Генриха III Руй Гонсалес де Клавихо оставил подробное описание Самарканда 1404 года.','Девиз на нефритовой стеле повторяет надпись, которая опоясывает стены ротонды.'],
+  quote:['Куч — адолатда.','Сила — в справедливости. Девиз Амира Темура'],
+  hs:bayP(2,.9,3.75),view:viewBay(2,6,2.1),inspect:{t:bayP(2,.55,1.9),d:3.4,min:1.6,max:5}},
+ observatory:{label:'Обсерватория Улугбека',title:'Обсерватория Улугбека',bay:3,
+  facts:[['1420-е','Построена в Самарканде на холме Кухак'],['≈40 м','Радиус секстанта Фахри'],['1018','Звёзд в каталоге «Зидж-и Гургани»']],
+  body:['Внук Темура Мирзо Улугбек собрал в Самарканде круг астрономов и математиков: Кази-заде Руми, Гияс ад-дина Джамшида аль-Каши, Али Кушчи.','Длина звёздного года, вычисленная в обсерватории, отличается от современной менее чем на минуту.'],
+  quote:['Религии рассеиваются, царства рушатся, но труды учёных остаются на вечные времена.','Изречение, приписываемое Мирзо Улугбеку'],
+  hs:bayP(3,1.2,2.45),view:viewBay(3,4.8,1.3),inspect:{t:bayP(3,.9,1.2),d:2,min:1.1,max:3.5}},
+ panel:{label:'Панно «Великий Темур»',title:'Панно «Великий Темур — великий созидатель»',bay:4,
+  facts:[['3 эпохи','Юность, походы, расцвет культуры'],['30 м','Высота купола над залом'],['золото, лазурь','Отделка купола']],
+  body:['Монументальная роспись занимает стену напротив входа. Слева — Кеш и юность Темура, в центре — великие походы и создание державы, справа — Самарканд эпохи расцвета: бирюзовые купола, обсерватория и учёные с астролябией.','Над панно — пояс с девизом «Сила — в справедливости», выше — барабан с витражными окнами и купол.'],
+  quote:null,hs:onWall(bayA(4),13,7.75),view:viewBay(4,8,4.4),inspect:{t:onWall(bayA(4),13.6,4.6),d:7,min:3,max:9}},
+ gurEmir:{label:'Мавзолей Гур-Эмир',title:'Мавзолей Гур-Эмир',bay:5,
+  facts:[['1403–1404','Строительство мавзолея'],['1405','Здесь похоронен Амир Темур'],['64','Ребра бирюзового купола']],
+  body:['«Гур-Эмир» означает «гробница эмира». Усыпальницу заложили для любимого внука Темура, Мухаммад-Султана; позже здесь похоронены сам Темур, его сыновья Шахрух и Миран-шах и внук Улугбек.','Надгробие Темура вырезано из цельного куска тёмно-зелёного нефрита.'],
+  quote:null,hs:bayP(5,1.2,2.45),view:viewBay(5,4.6,1.3),inspect:{t:bayP(5,.9,1.25),d:2.1,min:1.1,max:3.5}},
+ registan:{label:'Площадь Регистан',title:'Площадь Регистан',bay:6,
+  facts:[['1417–1420','Медресе Улугбека'],['1619–1636','Медресе Шердор'],['1646–1660','Медресе Тилля-Кари']],
+  body:['«Регистан» значит «песчаное место». При Темуридах здесь сходились торговые пути и проходили народные собрания.','Медресе Улугбека — одна из старейших высших школ Востока: здесь преподавали астрономию, математику и богословие. Два других медресе построены в XVII веке, и ансамбль стал символом Самарканда.'],
+  quote:null,hs:bayP(6,1.2,2.45),view:viewBay(6,4.6,1.3),inspect:{t:bayP(6,.9,1.25),d:2.1,min:1.1,max:3.5}},
+ bibiKhanym:{label:'Мечеть Биби-Ханым',title:'Соборная мечеть Биби-Ханым',bay:7,
+  facts:[['1399–1404','Строительство после индийского похода'],['≈40 м','Высота главного купола'],['Самарканд','Одна из крупнейших мечетей своего времени']],
+  body:['Мечеть названа в честь старшей жены Темура, Сарай-Мульк ханым. Для стройки собрали лучших мастеров из разных земель державы, а тяжёлый камень везли на слонах, приведённых из Индии.','Огромный портал и бирюзовые купола видны в Самарканде издалека и сегодня.'],
+  quote:null,hs:bayP(7,1.2,2.45),view:viewBay(7,4.6,1.3),inspect:{t:bayP(7,.9,1.25),d:2.1,min:1.1,max:3.5}},
+ renaissance:{title:'Восточный Ренессанс',
+  facts:[['1394–1449','Мирзо Улугбек, астроном и правитель'],['1441–1501','Алишер Навои, поэт и мыслитель'],['1483–1530','Захириддин Мухаммад Бабур, автор «Бабур-наме»'],['ок. 1455–1535','Камолиддин Бехзод, мастер миниатюры']],
+  body:['При Шахрухе и его потомках Герат стал столицей поэзии, книжной миниатюры и каллиграфии, а Самарканд — центром точных наук.','В нишах по периметру зала — макеты Регистана, мавзолея Гур-Эмир, мечети Биби-Ханым и обсерватории Улугбека. Нажмите на золотую точку у макета, чтобы узнать о нём больше.'],
+  quote:null,view:viewBay(6,4.6,1.3),inspect:{t:bayP(6,.9,1.25),d:2.1,min:1.1,max:3.5,bay:6,glassOf:'registan'}},
+ dome:{label:'Купол и люстра',title:'Купол ротонды',
+  facts:[['30 м','Высота купола над полом'],['гирих','Геометрический узор из звёзд и многоугольников'],['ислими','Растительный узор из спиралей и побегов']],
+  body:['Ребристый купол — главный символ здания: снаружи он бирюзово-синий, изнутри покрыт росписью с сусальным золотом и лазурью.','В центре висит хрустальная люстра; её свет дробится в золотых узорах, а через окна барабана в зал падают косые лучи солнца.'],
+  quote:null,hs:V(0,23.5,0),view:{pos:V(0,1.7,5),look:V(0,24,-1.5)}}
+};
+const panelL={pos:onWall(bayA(4),5.6,1.7),look:onWall(bayA(4)-15*D,13.4,4.3)},panelC={pos:onWall(bayA(4),5.6,1.7),look:onWall(bayA(4),13.4,4.5)},panelR={pos:onWall(bayA(4),5.6,1.7),look:onWall(bayA(4)+15*D,13.4,4.3)};
+const TOUR=[
+ {ex:'entrance',short:'Вход',view:{pos:V(0,1.7,10.6),look:V(0,2.4,0)},
+  text:'Добро пожаловать в Государственный музей истории Темуридов в Ташкенте. Музей был открыт 18 октября 1996 года в честь 660-летия со дня рождения великого полководца и государственного деятеля Амира Темура. Его здание само по себе является шедевром: классический восточный купол символизирует вечность, единство и преемственность великой культуры Мавераннахра.',
+  cues:{2:[[0,{pos:V(0,1.7,10.6),look:V(0,22,-2)}]]}},
+ {ex:'origin',short:'Истоки',view:viewBay(1,5.2,1.3),
+  text:'Амир Темур родился 9 апреля 1336 года в селении Ходжа-Ильгар близ Шахрисабза (древнего Кеша) в семье эмира Тарагая из тюркского племени барлас. С юных лет он проявлял выдающийся ум, силу воли и стратегическое мышление. Преодолев феодальную раздробленность, в 1370 году в Балхе он был провозглашён верховным правителем Турана и основал мощную централизованную державу со столицей в Самарканде.'},
+ {ex:'laws',short:'Держава',view:viewBay(2,6,2.1),
+  text:'Государство Темуридов простиралось от Волги до Ганга и от Тянь-Шаня до Босфора. В основе управления лежали „Уложения Темура“ (Темур тузуклари) — свод законов о справедливости, военном искусстве и управлении страной. Его знаменитый девиз „Сила — в справедливости“ (Куч — адолатда) высечен на стенах этого зала. Темур вёл активную переписку с монархами Европы — королём Франции Карлом VI и королём Кастилии Генрихом III, развивая Великий шёлковый путь.',
+  cues:{2:[[0,{pos:onWall(bayA(2),6.9,1.7),look:onWall(bayA(2),13.7,9.6)}]],3:[[0,viewBay(2,6,2.1)]]}},
+ {ex:'renaissance',short:'Ренессанс',view:viewBay(6,4.6,1.3),
+  text:'Эпоха Темура и его потомков — Мирзо Улугбека, Алишера Навои, Захириддина Мухаммада Бабура и Камолиддина Бехзода — вошла в историю как Восточный Ренессанс. Самарканд и Герат стали мировыми центрами астрономии, математики, поэзии и миниатюры. Здесь представлены макеты величественной соборной мечети Биби-Ханым, мавзолея Гур-Эмир и обсерватории Улугбека.',
+  cues:{2:[[0,viewBay(7,4.6,1.3)],[3.4,viewBay(5,4.6,1.3)],[6.8,viewBay(3,4.8,1.3)]]}},
+ {ex:'panel',short:'Купол',view:viewBay(4,8,4.4),
+  text:'Обратите внимание на величественное панно в центре зала. Художники запечатлели три эпохи жизни полководца: рождение и юность, период великих походов и создания державы, а также эпоху процветания науки и культуры при Темуридах. Над нами возвышается 30-метровый купол, покрытый сусальным золотом и лазурью.',
+  cues:{1:[[0,panelL],[3.8,panelC],[7.6,panelR]],2:[[0,{pos:V(0,1.7,-3.2),look:V(0,24,1.2)}]]}}
+];
+
+/* ---------------- renderer ---------------- */
+const canvas=$('#c');
+let renderer;
+try{renderer=new THREE.WebGLRenderer({canvas,antialias:true,powerPreference:'high-performance'})}
+catch(e){prog(0,'Ваш браузер не поддерживает WebGL, поэтому 3D-зал не откроется.');throw e}
+renderer.setPixelRatio(Math.min(devicePixelRatio,mobile?1.5:2));
+renderer.outputEncoding=THREE.sRGBEncoding;
+renderer.toneMapping=THREE.ACESFilmicToneMapping;
+renderer.toneMappingExposure=.95;
+const scene=new THREE.Scene();
+scene.background=new THREE.Color(0x050b16);
+scene.fog=new THREE.FogExp2(0x0b1830,.006);
+const cam=new THREE.PerspectiveCamera(60,1,.05,140);
+const aniso=Math.min(8,renderer.capabilities.getMaxAnisotropy());
+const world=new THREE.Group();scene.add(world);
+
+/* ---------------- canvas helpers ---------------- */
+let seed=7;const rnd=()=>(seed=seed*16807%2147483647)/2147483647;const rr=(a,b)=>a+(b-a)*rnd();
+function tex(w,h,draw,o={}){const c=document.createElement('canvas');c.width=w;c.height=h;const g=c.getContext('2d');draw(g,w,h);const t=new THREE.CanvasTexture(c);if(!o.lin)t.encoding=THREE.sRGBEncoding;t.anisotropy=aniso;if(o.rep){t.wrapS=t.wrapT=THREE.RepeatWrapping;t.repeat.set(o.rep[0],o.rep[1])}return t}
+function star(g,x,y,n,r1,r2,rot=-PI/2){g.beginPath();for(let i=0;i<n*2;i++){const a=rot+i*PI/n,r=i%2?r2:r1;g.lineTo(x+Math.cos(a)*r,y+Math.sin(a)*r)}g.closePath()}
+function circ(g,x,y,r){g.beginPath();g.arc(x,y,r,0,TAU)}
+function archC(g,x,y,w,h,s){g.beginPath();g.moveTo(x-w/2,y);g.lineTo(x-w/2,y-s);g.bezierCurveTo(x-w/2,y-s-(h-s)*.55,x-w*.12,y-h+(h-s)*.12,x,y-h);g.bezierCurveTo(x+w*.12,y-h+(h-s)*.12,x+w/2,y-s-(h-s)*.55,x+w/2,y-s);g.lineTo(x+w/2,y);g.closePath()}
+function archP(P,w,h,s,x0=0,y0=0){P.moveTo(x0-w/2,y0);P.lineTo(x0-w/2,y0+s);P.bezierCurveTo(x0-w/2,y0+s+(h-s)*.55,x0-w*.12,y0+h-(h-s)*.12,x0,y0+h);P.bezierCurveTo(x0+w*.12,y0+h-(h-s)*.12,x0+w/2,y0+s+(h-s)*.55,x0+w/2,y0+s);P.lineTo(x0+w/2,y0);return P}
+function veins(g,x0,y0,w,h,n,col,lw=1.2){g.strokeStyle=col;for(let i=0;i<n;i++){g.lineWidth=rr(.4,lw);g.beginPath();let x=x0+rr(0,w),y=y0+rr(0,h);g.moveTo(x,y);for(let j=0;j<10;j++){x+=rr(-w*.08,w*.08);y+=rr(-h*.05,h*.05);g.lineTo(x,y)}g.stroke()}}
+function spiral(g,x,y,r,turns,dir){g.beginPath();for(let t=0;t<turns*TAU;t+=.25){const q=r*(1-t/(turns*TAU));g.lineTo(x+Math.cos(t*dir)*q,y+Math.sin(t*dir)*q)}g.stroke()}
+function marble(g,w,h,base='#ece6d8'){g.fillStyle=base;g.fillRect(0,0,w,h);for(let i=0;i<30;i++){const r=g.createRadialGradient(rr(0,w),rr(0,h),0,rr(0,w),rr(0,h),rr(w*.1,w*.4));r.addColorStop(0,'rgba(160,150,130,.06)');r.addColorStop(1,'rgba(160,150,130,0)');g.fillStyle=r;g.fillRect(0,0,w,h)}veins(g,0,0,w,h,26,'rgba(120,112,100,.22)');veins(g,0,0,w,h,8,'rgba(170,140,80,.25)',2)}
+function plaqueT(t1,t2){return tex(512,150,(g,w,h)=>{g.fillStyle='#0c1b33';g.fillRect(0,0,w,h);g.strokeStyle='#d4af37';g.lineWidth=4;g.strokeRect(8,8,w-16,h-16);g.textAlign='center';g.fillStyle='#f8f5ee';g.font='46px Forum, Georgia, serif';g.fillText(t1,w/2,68,w-40);g.fillStyle='#d4af37';g.font='600 24px Manrope, sans-serif';g.fillText(t2,w/2,112,w-40)})}
+
+/* ---------------- materials ---------------- */
+const mat=(color,o={})=>new THREE.MeshStandardMaterial(Object.assign({color,roughness:.6,metalness:0},o));
+const M={
+ gold:mat(0xd4af37,{metalness:1,roughness:.26}),goldDim:mat(0xb8913a,{metalness:.85,roughness:.42}),
+ azure:mat(0x1e6b7b,{roughness:.5}),lapis:mat(0x173a6b,{roughness:.45}),wood:mat(0x5e3a22,{roughness:.55}),
+ brick:mat(0xd3b68a,{roughness:.85}),tileB:mat(0x2b74a3,{roughness:.4}),turq:mat(0x2fb3b5,{roughness:.3,metalness:.1}),
+ recess:mat(0x10294a,{roughness:.6}),velvet:mat(0x6b1222,{roughness:.95}),steel:mat(0xdfe4ea,{metalness:1,roughness:.18}),
+ leather:mat(0x3a2116,{roughness:.7}),paper:mat(0xe9d8b0,{roughness:.9}),stone:mat(0xbfae8c,{roughness:.9}),
+ dark:mat(0x0c1a30,{roughness:.5}),cream:mat(0xf1ebdd,{roughness:.5})
+};
+const glassMat=()=>new THREE.ShaderMaterial({transparent:true,depthWrite:false,side:THREE.DoubleSide,
+ vertexShader:'varying vec3 vN;varying vec3 vV;void main(){vec4 mv=modelViewMatrix*vec4(position,1.);vN=normalize(normalMatrix*normal);vV=normalize(-mv.xyz);gl_Position=projectionMatrix*mv;}',
+ fragmentShader:'varying vec3 vN;varying vec3 vV;void main(){float f=pow(1.-abs(dot(vN,vV)),2.2);float s=pow(max(dot(reflect(-vV,vN),normalize(vec3(.3,.9,.2))),0.),40.);gl_FragColor=vec4(mix(vec3(.7,.88,1.),vec3(1.,.95,.85),f)+s,.05+f*.5+s*.6);}'});
+const mesh=(geo,m,x=0,y=0,z=0,p)=>{const o=new THREE.Mesh(geo,m);o.position.set(x,y,z);if(p)p.add(o);return o};
+const box=(w,h,d)=>new THREE.BoxGeometry(w,h,d);
+const cyl=(rt,rb,h,s=24,open=false)=>new THREE.CylinderGeometry(rt,rb,h,s,1,open);
+
+/* ---------------- textures ---------------- */
+let T={};
+function makeTextures(){
+ T.floor=tex(2048,2048,(g,w)=>{
+  const c=w/2,k=w/(2*R);marble(g,w,w,'#ebe5d7');veins(g,0,0,w,w,60,'rgba(110,104,92,.2)',1.6);
+  const ring=(r1,r2,col)=>{g.fillStyle=col;g.beginPath();g.arc(c,c,r2*k,0,TAU);g.arc(c,c,r1*k,0,TAU,true);g.fill()};
+  ring(11,14,'rgba(150,140,120,.28)');
+  g.strokeStyle='rgba(90,80,64,.35)';g.lineWidth=2;for(let i=0;i<64;i++){const a=i*TAU/64;g.beginPath();g.moveTo(c+Math.cos(a)*11*k,c+Math.sin(a)*11*k);g.lineTo(c+Math.cos(a)*14*k,c+Math.sin(a)*14*k);g.stroke()}
+  ring(10.55,11,'#173a6b');ring(10.5,10.58,'#d4af37');ring(10.97,11.05,'#d4af37');
+  for(let i=0;i<48;i++){const a=i*TAU/48;star(g,c+Math.cos(a)*10.78*k,c+Math.sin(a)*10.78*k,4,9,4,a);g.fillStyle='#e7c766';g.fill()}
+  for(let i=0;i<32;i++){const a=i*TAU/32;g.strokeStyle=i%2?'rgba(212,175,55,.8)':'rgba(40,52,70,.55)';g.lineWidth=i%2?3:5;g.beginPath();g.moveTo(c+Math.cos(a)*3.7*k,c+Math.sin(a)*3.7*k);g.lineTo(c+Math.cos(a)*10.5*k,c+Math.sin(a)*10.5*k);g.stroke()}
+  for(let i=0;i<16;i++){const a=(i+.5)*TAU/16,x=c+Math.cos(a)*7.3*k,y=c+Math.sin(a)*7.3*k;star(g,x,y,8,.62*k,.62*k*.765,a);g.fillStyle='#1e6b7b';g.fill();g.strokeStyle='#d4af37';g.lineWidth=4;g.stroke();star(g,x,y,8,.26*k,.18*k,a);g.fillStyle='#f3e3b0';g.fill()}
+  ring(3.4,3.75,'#173a6b');ring(3.72,3.8,'#d4af37');
+  g.fillStyle='#10294f';circ(g,c,c,3.4*k);g.fill();
+  star(g,c,c,16,3.3*k,2.2*k);g.fillStyle='#c9a13f';g.fill();
+  star(g,c,c,16,2.6*k,1.8*k,-PI/2+PI/16);g.fillStyle='#1e6b7b';g.fill();
+  star(g,c,c,8,2*k,1.53*k);g.fillStyle='#ebe5d7';g.fill();
+ });
+ T.wall=tex(512,1024,(g,w,h)=>{
+  const Y=m=>(10-m)*h/10;g.fillStyle='#0d2142';g.fillRect(0,0,w,h);
+  const y0=Y(8.6),y1=Y(1.45);g.fillStyle='#1E6B7B';g.fillRect(0,y0,w,y1-y0);
+  g.save();g.beginPath();g.rect(0,y0,w,y1-y0);g.clip();const s=64;
+  for(let y=y0;y<y1+s;y+=s)for(let x=0;x<=w;x+=s){star(g,x,y,8,s*.44,s*.44*.765);g.fillStyle='#17507a';g.fill();g.strokeStyle='rgba(236,226,200,.45)';g.lineWidth=1.5;g.stroke();star(g,x,y,8,s*.15,s*.1);g.fillStyle='#d4af37';g.fill();g.save();g.translate(x+s/2,y+s/2);g.rotate(PI/4);g.fillStyle='rgba(47,176,168,.6)';g.fillRect(-5,-5,10,10);g.restore()}
+  g.restore();
+  g.save();g.beginPath();g.rect(0,y1,w,h-y1);g.clip();marble(g,w,h,'#e6decb');g.restore();
+  g.strokeStyle='#b89a5a';g.lineWidth=3;g.strokeRect(24,Y(1.25),w-48,Y(.2)-Y(1.25));
+  g.fillStyle='#d4af37';g.fillRect(0,y0-5,w,8);g.fillRect(0,y1-3,w,8);
+ },{rep:[-16,1]});
+ T.ins=tex(2048,128,(g,w,h)=>{
+  g.fillStyle='#0b1f40';g.fillRect(0,0,w,h);g.fillStyle='#d4af37';g.fillRect(0,6,w,4);g.fillRect(0,h-10,w,4);
+  g.font='60px Forum, Georgia, serif';g.textBaseline='middle';g.fillStyle='#ecca6a';
+  const a='КУЧ — АДОЛАТДА',b='СИЛА — В СПРАВЕДЛИВОСТИ',wa=g.measureText(a).width,wb=g.measureText(b).width,gap=(w-wa-wb)/2;
+  let x=gap/2;g.fillText(a,x,h/2+3);x+=wa+gap/2;star(g,x,h/2,8,20,13);g.fill();x+=gap/2;g.fillText(b,x,h/2+3);star(g,w-1,h/2,8,20,13);g.fill();star(g,0,h/2,8,20,13);g.fill();
+ },{rep:[-7,1]});
+ T.drum=tex(512,256,(g,w,h)=>{
+  const gr=g.createLinearGradient(0,0,0,h);gr.addColorStop(0,'#0b1d3d');gr.addColorStop(1,'#12305a');g.fillStyle=gr;g.fillRect(0,0,w,h);
+  archC(g,w/2,214,170,180,110);g.fillStyle='#1e6b7b';g.fill();g.strokeStyle='#d4af37';g.lineWidth=5;g.stroke();
+  for(const x of [40,w-40]){star(g,x,120,8,26,20);g.strokeStyle='#d4af37';g.lineWidth=3;g.stroke();star(g,x,120,8,9,6);g.fillStyle='#d4af37';g.fill()}
+  g.fillStyle='#d4af37';g.fillRect(0,236,w,5);g.fillRect(0,6,w,4);
+  for(let x=0;x<w;x+=32){archC(g,x+16,250,26,22,10);g.strokeStyle='rgba(212,175,55,.6)';g.lineWidth=1.5;g.stroke()}
+ },{rep:[-16,1]});
+ T.dome=tex(2048,1024,(g,w,h)=>{
+  const gr=g.createLinearGradient(0,0,0,h);gr.addColorStop(0,'#f6dc8e');gr.addColorStop(.1,'#c99b36');gr.addColorStop(.13,'#0d2652');gr.addColorStop(.55,'#14457a');gr.addColorStop(.86,'#1a6c86');gr.addColorStop(1,'#1f8a93');
+  g.fillStyle=gr;g.fillRect(0,0,w,h);
+  for(let i=0;i<64;i++){g.fillStyle=i%2?'#efd27a':'#b88a2c';g.beginPath();g.moveTo(i*w/64,0);g.lineTo((i+1)*w/64,0);g.lineTo((i+.5)*w/64,i%2?126:96);g.fill()}
+  const gw=w/32;
+  for(let k=0;k<32;k++){const x=k*gw+gw/2;
+   for(const [y,r] of [[215,15],[340,20],[490,24],[650,25],[815,24]]){star(g,x,y,8,r*1.3,r*1.3*.765);g.fillStyle='rgba(7,22,48,.8)';g.fill();star(g,x,y,8,r,r*.765);g.strokeStyle='#e5c25a';g.lineWidth=2.4;g.stroke();star(g,x,y,8,r*.42,r*.3);g.fillStyle='#d9b444';g.fill()}
+   g.strokeStyle='rgba(226,190,90,.75)';g.lineWidth=1.6;
+   for(let y=410;y<900;y+=160){spiral(g,x-gw*.27,y,9,1.6,1);spiral(g,x+gw*.27,y,9,1.6,-1);g.beginPath();g.moveTo(x-gw*.27,y-9);g.quadraticCurveTo(x,y-34,x+gw*.27,y-9);g.stroke()}
+   g.fillStyle='#2fb0a8';g.save();g.translate(x,575);g.rotate(PI/4);g.fillRect(-5,-5,10,10);g.restore();
+  }
+  for(let k=0;k<=32;k++){const x=k*gw,lg=g.createLinearGradient(x-5,0,x+5,0);lg.addColorStop(0,'#8a6420');lg.addColorStop(.5,'#ffe9a0');lg.addColorStop(1,'#8a6420');g.fillStyle=lg;g.fillRect(x-5,120,10,h-120)}
+  g.fillStyle='#d4af37';g.fillRect(0,118,w,6);
+  g.fillStyle='#0b2147';g.fillRect(0,h-64,w,64);g.fillStyle='#d4af37';g.fillRect(0,h-64,w,4);g.fillRect(0,h-6,w,6);
+  for(let x=16;x<w;x+=32){star(g,x,h-34,8,11,7);g.fill()}
+ });
+ T.dome.wrapS=THREE.RepeatWrapping;T.dome.repeat.x=-1;
+ T.rosette=tex(512,512,(g,w)=>{const c=w/2;const r=g.createRadialGradient(c,c,0,c,c,c);r.addColorStop(0,'#fffbe8');r.addColorStop(.25,'#ffe7a0');r.addColorStop(.6,'#d4a23a');r.addColorStop(1,'#6b4a14');g.fillStyle=r;g.fillRect(0,0,w,w);for(let i=0;i<3;i++){star(g,c,c,16,c*(.95-i*.28),c*(.7-i*.22),-PI/2+i*PI/16);g.strokeStyle='rgba(120,80,20,.7)';g.lineWidth=4;g.stroke()}});
+ T.glassW=tex(256,512,(g,w,h)=>{g.fillStyle='#163f8a';g.fillRect(0,0,w,h);const cols=['#e8a93a','#2fb0a8','#c2343c','#f3e6c0','#3b7fd1'];for(let y=0;y<h+64;y+=64)for(let x=0;x<=w;x+=64){const o=(y/64)%2?32:0;star(g,x+o,y,8,28,21);g.fillStyle=cols[((x+y)/64|0)%5];g.fill();g.strokeStyle='#111';g.lineWidth=4;g.stroke()}const r=g.createRadialGradient(w/2,h*.45,0,w/2,h*.45,h*.6);r.addColorStop(0,'rgba(255,245,210,.65)');r.addColorStop(1,'rgba(255,245,210,0)');g.fillStyle=r;g.fillRect(0,0,w,h)});
+ T.niche=tex(512,820,(g,w,h)=>{const gr=g.createLinearGradient(0,0,0,h);gr.addColorStop(0,'#2a4d7a');gr.addColorStop(.35,'#14325e');gr.addColorStop(1,'#08172e');g.fillStyle=gr;g.fillRect(0,0,w,h);const r=g.createRadialGradient(w/2,h*.2,0,w/2,h*.2,w*.7);r.addColorStop(0,'rgba(255,220,160,.35)');r.addColorStop(1,'rgba(255,220,160,0)');g.fillStyle=r;g.fillRect(0,0,w,h);
+  for(let row=0;row<4;row++){const n=4+row*2,cw=w/n,y=110+row*62;for(let i=0;i<n;i++){archC(g,cw*(i+.5),y+40,cw*.8,52,18);g.fillStyle=row%2?'rgba(30,107,123,.65)':'rgba(20,50,100,.7)';g.fill();g.strokeStyle='rgba(212,175,55,.85)';g.lineWidth=2;g.stroke()}}
+  g.strokeStyle='rgba(212,175,55,.18)';g.lineWidth=1.5;for(let y=420;y<h;y+=56)for(let x=0;x<=w;x+=56){star(g,x+(y/56%2?28:0),y,8,20,15);g.stroke()}});
+ T.frame=tex(256,256,(g,w)=>{g.fillStyle='#132f5c';g.fillRect(0,0,w,w);for(let y=0;y<=w;y+=128)for(let x=0;x<=w;x+=128){star(g,x,y,8,40,31);g.strokeStyle='rgba(226,190,87,.8)';g.lineWidth=3;g.stroke();star(g,x,y,8,12,8);g.fillStyle='#e2be57';g.fill()}g.strokeStyle='rgba(226,190,87,.35)';g.lineWidth=1.5;for(let i=0;i<=w;i+=64){g.beginPath();g.moveTo(i,0);g.lineTo(i,w);g.stroke()}},{rep:[1.2,1.2]});
+ T.door=tex(256,512,(g,w,h)=>{g.fillStyle='#4e301b';g.fillRect(0,0,w,h);for(let i=0;i<18;i++){g.strokeStyle='rgba(30,16,8,.35)';g.lineWidth=rr(1,3);g.beginPath();const x=rr(0,w);g.moveTo(x,0);g.bezierCurveTo(x+rr(-20,20),h*.3,x+rr(-20,20),h*.7,x,h);g.stroke()}g.strokeStyle='#c69a45';g.lineWidth=6;g.strokeRect(10,10,w-20,h-20);for(let y=0;y<4;y++){const cy=60+y*120;g.strokeStyle='rgba(20,10,4,.7)';g.lineWidth=5;star(g,w/2+2,cy+2,8,48,37);g.stroke();g.strokeStyle='rgba(230,190,120,.55)';g.lineWidth=3;star(g,w/2,cy,8,48,37);g.stroke();star(g,w/2,cy,8,14,10);g.fillStyle='#c69a45';g.fill()}});
+ T.lattice=tex(256,512,(g,w,h)=>{g.fillStyle='#000';g.fillRect(0,0,w,h);const top=h*(1-(6.75-4.15)/6.6);g.strokeStyle='#fff';g.lineWidth=7;for(let y=-40;y<top+40;y+=40)for(let x=0;x<=w;x+=40){star(g,x+((y/40)%2?20:0),y,8,18,14);g.stroke()}g.fillStyle='#000';g.fillRect(0,top,w,h-top)},{lin:true});
+ T.outside=tex(64,256,(g,w,h)=>{const gr=g.createLinearGradient(0,0,0,h);gr.addColorStop(0,'#fff6dc');gr.addColorStop(.55,'#ffe9b8');gr.addColorStop(.8,'#d8e3b8');gr.addColorStop(1,'#a9b98a');g.fillStyle=gr;g.fillRect(0,0,w,h)});
+ T.carpet=tex(256,1280,(g,w,h)=>{g.fillStyle='#7d1618';g.fillRect(0,0,w,h);g.fillStyle='#14213f';g.fillRect(0,0,w,h);g.fillStyle='#8b1a1c';g.fillRect(26,26,w-52,h-52);g.strokeStyle='#efe2c2';g.lineWidth=3;g.beginPath();for(let y=0;y<h;y+=16){g.lineTo(y%32?8:18,y)}g.stroke();g.beginPath();for(let y=0;y<h;y+=16){g.lineTo(y%32?w-8:w-18,y)}g.stroke();for(let y=110;y<h-60;y+=180){star(g,w/2,y,8,62,52,-PI/2+PI/8);g.fillStyle='#efe2c2';g.fill();star(g,w/2,y,8,50,40,-PI/2+PI/8);g.fillStyle='#14213f';g.fill();star(g,w/2,y,4,26,12,0);g.fillStyle='#d4a23a';g.fill()}});
+ T.marble=tex(512,512,(g,w)=>marble(g,w,w),{rep:[1,1]});
+ T.jade=tex(512,868,(g,w,h)=>{const gr=g.createLinearGradient(0,0,w,h);gr.addColorStop(0,'#1f4c40');gr.addColorStop(1,'#0c2620');g.fillStyle=gr;g.fillRect(0,0,w,h);veins(g,0,0,w,h,30,'rgba(120,190,160,.12)',2);
+  g.strokeStyle='#d4af37';g.lineWidth=5;archC(g,w/2,h-26,w-52,h-52,(h-52)*.66);g.stroke();g.lineWidth=2;archC(g,w/2,h-40,w-80,h-80,(h-80)*.66);g.stroke();
+  star(g,w/2,170,8,40,30);g.fillStyle='#d4af37';g.fill();
+  g.textAlign='center';g.fillStyle='#ecca6a';g.font='84px Forum, Georgia, serif';g.fillText('КУЧ —',w/2,330);g.fillText('АДОЛАТДА',w/2,420,w-110);
+  g.fillStyle='#d4af37';g.fillRect(w/2-90,460,180,3);
+  g.fillStyle='#f3efe4';g.font='50px Forum, Georgia, serif';g.fillText('Сила —',w/2,540);g.fillText('в справедливости',w/2,600,w-110);
+  g.fillStyle='#d4af37';g.font='600 26px Manrope, sans-serif';g.fillText('«Темур тузуклари»',w/2,690);
+  for(let i=0;i<5;i++){star(g,w/2+(i-2)*60,770,8,14,10);g.fill()}});
+ const page=(dir)=>tex(512,660,(g,w,h)=>{g.fillStyle='#e9d6a8';g.fillRect(0,0,w,h);for(let i=0;i<14;i++){const r=g.createRadialGradient(rr(0,w),rr(0,h),0,rr(0,w),rr(0,h),rr(40,160));r.addColorStop(0,'rgba(140,100,50,.12)');r.addColorStop(1,'rgba(140,100,50,0)');g.fillStyle=r;g.fillRect(0,0,w,h)}
+  const eg=g.createLinearGradient(dir>0?0:w,0,dir>0?w:0,0);eg.addColorStop(0,'rgba(90,60,30,.35)');eg.addColorStop(.12,'rgba(90,60,30,0)');g.fillStyle=eg;g.fillRect(0,0,w,h);
+  g.fillStyle='#2a170c';for(let row=0;row<9;row++){const y=70+row*64;let x=w-50;while(x>56){const t=rnd();if(t<.45){const L=rr(14,62);g.fillRect(x-L,y-6,L,9);x-=L+rr(4,10)}else if(t<.75){g.fillRect(x-7,y-38,7,41);x-=rr(12,20)}else{g.beginPath();g.ellipse(x-10,y-4,10,8,0,0,TAU);g.fill();x-=rr(22,30)}if(rnd()<.25){g.fillStyle='#b3262b';circ(g,x+rr(-10,10),y-rr(18,30),4);g.fill();g.fillStyle='#2a170c'}}}
+  for(let i=0;i<2;i++){g.fillStyle='#c79a2e';star(g,rr(80,w-80),70+64*(2+i*4)-20,8,13,9);g.fill()}});
+ T.pageL=page(-1);T.pageR=page(1);
+ T.arcade=tex(512,128,(g,w,h)=>{g.fillStyle='#cdb07f';g.fillRect(0,0,w,h);for(let x=0;x<w;x+=64){archC(g,x+32,h-14,40,86,50);g.fillStyle='#1f6f95';g.fill();g.strokeStyle='#efe6cf';g.lineWidth=3;g.stroke()}g.fillStyle='#2b74a3';g.fillRect(0,0,w,10)},{rep:[3,1]});
+ T.brick=tex(256,256,(g,w)=>{g.fillStyle='#cfb083';g.fillRect(0,0,w,w);g.strokeStyle='rgba(120,90,50,.35)';g.lineWidth=2;for(let y=0;y<w;y+=16){g.beginPath();g.moveTo(0,y);g.lineTo(w,y);g.stroke();for(let x=(y/16%2)*16;x<w;x+=32){g.beginPath();g.moveTo(x,y);g.lineTo(x,y+16);g.stroke()}}g.strokeStyle='#2b74a3';g.lineWidth=5;for(let i=-w;i<w*2;i+=64){g.beginPath();g.moveTo(i,0);g.lineTo(i+w,w);g.stroke()}},{rep:[2,2]});
+ T.chain=tex(128,128,(g,w)=>{g.fillStyle='#3a3f46';g.fillRect(0,0,w,w);g.strokeStyle='#aab3bd';g.lineWidth=2;for(let y=0;y<w;y+=8)for(let x=0;x<w;x+=8){circ(g,x+(y/8%2)*4,y,3.5);g.stroke()}},{rep:[6,2]});
+ T.panel=tex(2048,1056,drawPanel);T.panel.wrapS=THREE.RepeatWrapping;T.panel.repeat.x=-1;
+ T.hs=tex(128,128,g=>{const r=g.createRadialGradient(64,64,0,64,64,64);r.addColorStop(0,'rgba(255,250,228,1)');r.addColorStop(.15,'rgba(255,224,130,1)');r.addColorStop(.32,'rgba(212,175,55,.5)');r.addColorStop(1,'rgba(212,175,55,0)');g.fillStyle=r;g.fillRect(0,0,128,128);g.strokeStyle='rgba(255,236,170,.95)';g.lineWidth=3;circ(g,64,64,33);g.stroke()});
+ T.ring=tex(128,128,g=>{g.strokeStyle='rgba(255,226,140,1)';g.lineWidth=5;circ(g,64,64,56);g.stroke()});
+ T.glow=tex(128,128,g=>{const r=g.createRadialGradient(64,64,0,64,64,64);r.addColorStop(0,'rgba(255,240,200,1)');r.addColorStop(.4,'rgba(255,220,150,.35)');r.addColorStop(1,'rgba(255,220,150,0)');g.fillStyle=r;g.fillRect(0,0,128,128)});
+}
+
+/* panel painting: three epochs */
+function drawPanel(g,W,H){
+ g.fillStyle='#0b1d3a';g.fillRect(0,0,W,H);
+ g.strokeStyle='#d4af37';g.lineWidth=16;g.strokeRect(8,8,W-16,H-16);g.lineWidth=3;g.strokeRect(30,30,W-60,H-60);
+ g.textAlign='center';g.textBaseline='middle';g.fillStyle='#ecca6a';g.font='66px Forum, Georgia, serif';g.fillText('Великий Темур — великий созидатель',W/2,92);
+ for(let x=90;x<W-60;x+=120){if(Math.abs(x-W/2)<560)continue;star(g,x,92,8,16,11);g.fill()}
+ const names=['Рождение и юность','Великие походы и держава','Расцвет науки и культуры'],sw=(W-60)/3,top=150,bot=H-100;
+ const scenes=[sc1,sc2,sc3];
+ for(let i=0;i<3;i++){const x0=30+i*sw+24,w=sw-48,cx=x0+w/2,h=bot-top;
+  g.save();archC(g,cx,bot,w,h,h*.62);g.clip();seed=11+i*17;scenes[i](g,x0,top,w,h);g.restore();
+  g.strokeStyle='#d4af37';g.lineWidth=7;archC(g,cx,bot,w,h,h*.62);g.stroke();
+  g.fillStyle='#f3e7c4';g.font='42px Forum, Georgia, serif';g.fillText(names[i],cx,H-58);
+  if(i){const sx=30+i*sw;for(let y=top+60;y<bot;y+=90){star(g,sx,y,8,14,10);g.fillStyle='#d4af37';g.fill()}}
+ }
+ function sky(x0,y0,w,h,stops){const gr=g.createLinearGradient(0,y0,0,y0+h);stops.forEach(([o,c])=>gr.addColorStop(o,c));g.fillStyle=gr;g.fillRect(x0,y0,w,h)}
+ function mount(x0,w,base,amp,col,yb){g.fillStyle=col;g.beginPath();g.moveTo(x0,yb);for(let x=0;x<=w;x+=w/14)g.lineTo(x0+x,base-amp*(x/(w/14)%2?rr(.6,1):rr(.15,.4)));g.lineTo(x0+w,yb);g.closePath();g.fill()}
+ function hill(x0,w,base,amp,col,yb,ph=0){g.fillStyle=col;g.beginPath();g.moveTo(x0,yb);for(let x=0;x<=w;x+=8)g.lineTo(x0+x,base-amp*Math.sin(x/w*PI*1.6+ph));g.lineTo(x0+w,yb);g.closePath();g.fill()}
+ function rider(x,y,s,col,flip=1,spear=1){g.save();g.translate(x,y);g.scale(s*flip,s);g.fillStyle=col;g.strokeStyle=col;g.lineCap='round';
+  g.beginPath();g.ellipse(0,-34,30,13,0,0,TAU);g.fill();
+  g.beginPath();g.moveTo(18,-42);g.lineTo(34,-66);g.lineTo(47,-63);g.lineTo(50,-56);g.lineTo(40,-54);g.lineTo(30,-34);g.closePath();g.fill();
+  g.lineWidth=5;for(const [lx,o] of [[-22,-6],[-14,5],[16,9],[24,-5]]){g.beginPath();g.moveTo(lx,-28);g.lineTo(lx+o*.5,-14);g.lineTo(lx+o,0);g.stroke()}
+  g.lineWidth=6;g.beginPath();g.moveTo(-28,-40);g.quadraticCurveTo(-46,-34,-40,-12);g.stroke();
+  g.beginPath();g.moveTo(-7,-44);g.lineTo(7,-44);g.lineTo(4,-70);g.lineTo(-4,-70);g.closePath();g.fill();
+  circ(g,0,-77,7.5);g.fill();g.beginPath();g.moveTo(-6,-81);g.lineTo(0,-93);g.lineTo(6,-81);g.fill();
+  if(spear){g.lineWidth=2.4;g.beginPath();g.moveTo(-14,-28);g.lineTo(26,-124);g.stroke()}g.restore()}
+ function sc1(g,x0,y0,w,h){
+  sky(x0,y0,w,h,[[0,'#3c3a6e'],[.42,'#d4835a'],[.68,'#f7d69c'],[1,'#f7d69c']]);
+  const sx=x0+w*.68,sy=y0+h*.52,r=g.createRadialGradient(sx,sy,0,sx,sy,220);r.addColorStop(0,'rgba(255,246,214,1)');r.addColorStop(.25,'rgba(255,236,180,.8)');r.addColorStop(1,'rgba(255,236,180,0)');g.fillStyle=r;g.fillRect(x0,y0,w,h);
+  mount(x0,w,y0+h*.6,h*.2,'#8b7499',y0+h);mount(x0,w,y0+h*.68,h*.14,'#655373',y0+h);
+  const px=x0+w*.73,pb=y0+h*.76;g.fillStyle='#c99f6e';g.fillRect(px-50,pb-230,100,230);g.fillStyle='#b08657';g.fillRect(px-80,pb-150,30,150);g.fillRect(px+50,pb-170,26,170);archC(g,px,pb-20,60,170,110);g.fillStyle='#2b5f82';g.fill();g.fillStyle='#2fa7a8';g.fillRect(px-50,pb-232,100,10);
+  hill(x0,w,y0+h*.78,h*.05,'#5a7238',y0+h,.4);
+  g.strokeStyle='#9cc7d6';g.lineWidth=14;g.beginPath();g.moveTo(x0,y0+h*.9);g.bezierCurveTo(x0+w*.3,y0+h*.84,x0+w*.5,y0+h*.95,x0+w,y0+h*.86);g.stroke();
+  for(let i=0;i<9;i++){const tx=x0+w*(.05+i*.11)+rr(-10,10),ty=y0+h*.8+rr(-6,6),th=rr(70,120);g.fillStyle=i%2?'#2f4a24':'#3a5a2a';g.beginPath();g.ellipse(tx,ty-th/2,11,th/2,0,0,TAU);g.fill()}
+  hill(x0,w,y0+h*.86,h*.06,'#3d5226',y0+h,2.2);
+  rider(x0+w*.32,y0+h*.84,1.55,'#25160e',1,1);
+ }
+ function sc2(g,x0,y0,w,h){
+  sky(x0,y0,w,h,[[0,'#2c1b33'],[.38,'#a6423a'],[.65,'#ef9e57'],[1,'#ef9e57']]);
+  mount(x0,w,y0+h*.6,h*.16,'#55304a',y0+h);mount(x0,w,y0+h*.66,h*.1,'#3d2236',y0+h);
+  g.fillStyle='#8a6a3e';g.fillRect(x0,y0+h*.68,w,h*.32);
+  for(let i=0;i<5;i++){const tx=x0+w*(.1+i*.2),ty=y0+h*.7;g.fillStyle='#e9dcc0';g.beginPath();g.moveTo(tx-22,ty);g.lineTo(tx,ty-26);g.lineTo(tx+22,ty);g.fill()}
+  const cols=['#b3262b','#e9dcc0','#1e6b7b'];
+  [[.74,.55,8],[.82,.78,7],[.93,1.08,5]].forEach(([yy,s,n],row)=>{for(let i=0;i<n;i++){const x=x0+w*((i+.5)/n)+(row%2?18:-10),y=y0+h*yy;rider(x,y,s,'#2a1710',1,1);if(i%2===0){g.strokeStyle='#2a1710';g.lineWidth=2.5*s;g.beginPath();g.moveTo(x+8*s,y-40*s);g.lineTo(x+8*s,y-150*s);g.stroke();g.fillStyle=cols[(i+row)%3];g.beginPath();g.moveTo(x+8*s,y-150*s);g.lineTo(x+50*s,y-138*s);g.lineTo(x+8*s,y-122*s);g.fill()}}});
+  const bx=x0+w*.5,by=y0+h*.95;g.strokeStyle='#1d0f08';g.lineWidth=5;g.beginPath();g.moveTo(bx,by);g.lineTo(bx,y0+h*.36);g.stroke();g.fillStyle='#e2b94d';g.beginPath();g.arc(bx,y0+h*.35,16,PI*.15,PI*1.85);g.lineTo(bx+4,y0+h*.35);g.fill();g.fillStyle='#efe6d2';for(let i=-2;i<=2;i++){g.beginPath();g.ellipse(bx+i*6,y0+h*.4,4,20,0,0,TAU);g.fill()}
+  const hz=g.createLinearGradient(0,y0+h*.7,0,y0+h);hz.addColorStop(0,'rgba(240,190,120,0)');hz.addColorStop(1,'rgba(240,190,120,.35)');g.fillStyle=hz;g.fillRect(x0,y0+h*.7,w,h*.3);
+ }
+ function sc3(g,x0,y0,w,h){
+  sky(x0,y0,w,h,[[0,'#06122b'],[.55,'#123a6a'],[.78,'#2f6f8e'],[1,'#2f6f8e']]);
+  g.fillStyle='#fff8df';for(let i=0;i<140;i++){circ(g,x0+rr(0,w),y0+rr(0,h*.6),rr(.6,2.2));g.fill()}
+  g.fillStyle='#f6e7b5';circ(g,x0+w*.22,y0+h*.2,34);g.fill();g.fillStyle='#0b1e40';circ(g,x0+w*.22+14,y0+h*.2-8,30);g.fill();
+  const base=y0+h*.76,sil='#0d2342',tq='#2fa7a8';
+  g.fillStyle=sil;g.fillRect(x0,base-60,w,h);
+  const dome=(x,r,dh,ribs)=>{g.fillStyle=sil;g.fillRect(x-r*.85,base-60-dh*.6,r*1.7,dh*.6);g.fillStyle=tq;g.beginPath();g.ellipse(x,base-60-dh*.6,r,r*1.15,0,PI,TAU);g.fill();if(ribs){g.strokeStyle='#1c7a80';g.lineWidth=2;for(let i=-3;i<=3;i++){g.beginPath();g.moveTo(x+i*r/4,base-60-dh*.6);g.quadraticCurveTo(x+i*r/7,base-60-dh*.6-r,x,base-60-dh*.6-r*1.15);g.stroke()}}};
+  dome(x0+w*.6,70,120,1);dome(x0+w*.83,48,80,0);dome(x0+w*.4,40,60,0);
+  g.fillStyle=sil;g.fillRect(x0+w*.7-40,base-240,80,180);archC(g,x0+w*.7,base-80,44,130,80);g.fillStyle='#1f5d86';g.fill();
+  for(const mx of [x0+w*.7-52,x0+w*.7+44]){g.fillStyle=sil;g.fillRect(mx,base-290,10,230);g.fillStyle=tq;g.fillRect(mx-3,base-296,16,12)}
+  g.strokeStyle='#efe6cf';g.lineWidth=6;g.beginPath();g.arc(x0+w*.18,base+30,120,PI*1.05,PI*1.5);g.stroke();
+  g.fillStyle='#3b2a1d';g.fillRect(x0,base,w,h);
+  const lr=g.createRadialGradient(x0+w*.5,base+70,0,x0+w*.5,base+70,180);lr.addColorStop(0,'rgba(255,200,110,.55)');lr.addColorStop(1,'rgba(255,200,110,0)');g.fillStyle=lr;g.fillRect(x0,base-120,w,300);
+  const sch=(x,y,s,robe)=>{g.save();g.translate(x,y);g.scale(s,s);g.fillStyle=robe;g.beginPath();g.moveTo(-30,0);g.quadraticCurveTo(-34,-42,-11,-60);g.lineTo(11,-60);g.quadraticCurveTo(34,-42,30,0);g.fill();g.fillStyle='#c9926a';circ(g,0,-70,10);g.fill();g.fillStyle='#f2ead8';g.beginPath();g.ellipse(0,-80,14,9,0,0,TAU);g.fill();g.fillStyle='#2a1a10';g.beginPath();g.moveTo(-7,-66);g.lineTo(0,-54);g.lineTo(7,-66);g.fill();g.restore()};
+  sch(x0+w*.38,base+110,1.7,'#1e6b7b');sch(x0+w*.64,base+110,1.7,'#7a2430');
+  g.strokeStyle='#e7c45a';g.lineWidth=4;circ(g,x0+w*.45,base+12,24);g.stroke();g.beginPath();g.moveTo(x0+w*.45-24,base+12);g.lineTo(x0+w*.45+24,base+12);g.moveTo(x0+w*.45,base-12);g.lineTo(x0+w*.45,base+36);g.stroke();
+  g.fillStyle='#e9d6a8';g.fillRect(x0+w*.56,base+36,60,10);g.fillStyle='#d4af37';g.fillRect(x0+w*.56+29,base+36,2,10);
+ }
+}
+
+/* ---------------- geometry helpers ---------------- */
+function bulb(r0,h,bulge,ribs,amp){const pts=[];for(let i=0;i<=20;i++){const t=i/20;pts.push(new THREE.Vector2(Math.max(.0001,r0*(1+bulge*Math.sin(PI*t))*Math.sqrt(Math.max(0,1-Math.pow(t,2.2)))),t*h))}const gm=new THREE.LatheGeometry(pts,ribs?Math.max(64,ribs*4):48);if(ribs){const p=gm.attributes.position;for(let i=0;i<p.count;i++){const x=p.getX(i),z=p.getZ(i),f=1+amp*(Math.abs(Math.cos(Math.atan2(z,x)*ribs/2))-.5);p.setX(i,x*f);p.setZ(i,z*f)}gm.computeVertexNormals()}return gm}
+function portal(w,h,d,p,x=0,z=0,ry=0){const g=new THREE.Group();mesh(box(w,h,d),M.brick,0,h/2,0,g);mesh(new THREE.ShapeGeometry(archP(new THREE.Shape(),w*.78,h*.86,h*.55)),M.tileB,0,0,d/2+.002,g);mesh(new THREE.ShapeGeometry(archP(new THREE.Shape(),w*.56,h*.7,h*.45)),M.recess,0,0,d/2+.004,g);g.position.set(x,0,z);g.rotation.y=ry;p.add(g);return g}
+function minaret(r,h,p,x,z,sides=16){const g=new THREE.Group();mesh(cyl(r*.82,r,h,sides),M.brick,0,h/2,0,g);mesh(cyl(r*.9,r*.9,h*.12,sides),M.tileB,0,h*.7,0,g);mesh(cyl(r*1.35,r*1.1,h*.04,sides),M.turq,0,h,0,g);mesh(cyl(r*.7,r*.7,h*.08,sides),M.brick,0,h+h*.06,0,g);mesh(new THREE.ConeGeometry(r*.75,h*.08,sides),M.turq,0,h+h*.14,0,g);g.position.set(x,0,z);p.add(g);return g}
+function smallDome(p,x,y,z,r,ribs){mesh(cyl(r*.9,r*.9,r*.5,32),M.tileB,x,y+r*.25,z,p);mesh(bulb(r*.9,r*1.2,ribs?.18:.04,ribs,.08),M.turq,x,y+r*.5,z,p)}
+
+/* ---------------- hall ---------------- */
+const clickables=[];let floor,glowSprites=[],shaftMats=[];
+function buildHall(){
+ floor=mesh(new THREE.CircleGeometry(R,128),mat(0xffffff,{map:T.floor,roughness:.3}),0,0,0,world);floor.rotation.x=-PI/2;floor.userData.floor=1;
+ const carpet=mesh(new THREE.PlaneGeometry(2,10.1),mat(0xffffff,{map:T.carpet,roughness:.95}),0,.01,7.55,world);carpet.rotation.x=-PI/2;carpet.userData.floor=1;
+ mesh(cyl(R,R,10,128,true),mat(0xffffff,{map:T.wall,side:THREE.BackSide,roughness:.55}),0,5,0,world);
+ mesh(cyl(R-.25,R-.25,.8,128,true),mat(0xffffff,{map:T.ins,side:THREE.BackSide,roughness:.4,emissive:0xffffff,emissiveMap:T.ins,emissiveIntensity:.25}),0,9.6,0,world);
+ for(const y of [9.15,10.05])mesh(cyl(R-.3,R-.3,.14,128,true),Object.assign(M.goldDim.clone(),{side:THREE.BackSide}),0,y,0,world);
+ const ledge=mesh(new THREE.RingGeometry(R-.75,R,128),Object.assign(M.goldDim.clone(),{side:THREE.DoubleSide}),0,10.12,0,world);ledge.rotation.x=PI/2;
+ mesh(cyl(R-.3,R-.3,4,128,true),mat(0xffffff,{map:T.drum,side:THREE.BackSide,roughness:.5,emissive:0xffffff,emissiveMap:T.drum,emissiveIntensity:.12}),0,12.1,0,world);
+ // dome
+ const dg=new THREE.SphereGeometry(1,128,48,0,TAU,0,PI/2);const p=dg.attributes.position;
+ for(let i=0;i<p.count;i++){const x=p.getX(i),y=p.getY(i),z=p.getZ(i),rib=Math.pow(Math.abs(Math.cos(16*Math.atan2(z,x))),10),s=1-.018*rib*Math.min(1,Math.hypot(x,z)*1.3);p.setXYZ(i,x*s,y,z*s)}
+ dg.computeVertexNormals();const dome=mesh(dg,mat(0xffffff,{map:T.dome,side:THREE.BackSide,roughness:.5,metalness:.15,emissive:0xffffff,emissiveMap:T.dome,emissiveIntensity:.2}),0,14,0,world);dome.scale.set(R-.3,16,R-.3);
+ for(let k=0;k<32;k++){const ph=k*PI/16,pts=[];for(let i=0;i<=40;i++){const th=.09+i/40*(PI/2-.09),rr2=(R-.3)*.975*Math.sin(th);pts.push(V(Math.cos(ph)*rr2,14+16*.985*Math.cos(th),Math.sin(ph)*rr2))}mesh(new THREE.TubeGeometry(new THREE.CatmullRomCurve3(pts),48,.07,5),M.gold,0,0,0,world)}
+ const ros=mesh(new THREE.CircleGeometry(2.3,48),new THREE.MeshBasicMaterial({map:T.rosette,color:new THREE.Color(1.5,1.4,1.25)}),0,29.72,0,world);ros.rotation.x=PI/2;
+ // windows
+ const wg=new THREE.ShapeGeometry(archP(new THREE.Shape(),1.1,2.4,1.5));const uv=wg.attributes.uv;for(let i=0;i<uv.count;i++)uv.setXY(i,uv.getX(i)/1.1+.5,uv.getY(i)/2.4);
+ const wm=new THREE.MeshBasicMaterial({map:T.glassW,color:new THREE.Color(1.7,1.6,1.4)});
+ for(let m=0;m<16;m++){const a=(11.25+m*22.5)*D,w=mesh(wg,wm,0,0,0,world);w.position.copy(onWall(a,R-.36,10.8));w.lookAt(0,10.8,0)}
+ // columns
+ for(let k=0;k<8;k++){const a=(112.5+k*45)*D,c=new THREE.Group();c.position.copy(onWall(a,R-.75,0));world.add(c);
+  mesh(box(.9,.5,.9),M.cream,0,.25,0,c);mesh(cyl(.36,.4,.18,16),M.goldDim,0,.59,0,c);mesh(cyl(.28,.3,7.6,20),mat(0xffffff,{map:T.marble,roughness:.25}),0,4.48,0,c);
+  [[.32,M.gold],[.38,M.azure],[.45,M.gold],[.52,M.azure]].forEach(([r,mm],i)=>mesh(cyl(r+.06,r,.18,16),mm,0,8.37+i*.18,0,c));mesh(box(1.1,.16,1.1),M.goldDim,0,9.1,0,c)}
+ // chandelier
+ const ch=new THREE.Group();world.add(ch);ch.name='chand';
+ mesh(cyl(.04,.04,8.6,8),M.gold,0,25.4,0,ch);
+ const tiers=[[21,1.2],[20.2,2.4],[19.3,3.2],[18.5,2.6],[17.8,1.5]];
+ tiers.forEach(([y,r])=>{const t=mesh(new THREE.TorusGeometry(r,.05,8,64),M.gold,0,y,0,ch);t.rotation.x=PI/2});
+ const cr=new THREE.InstancedMesh(new THREE.OctahedronGeometry(.085),mat(0xfff6e0,{metalness:.3,roughness:.05,emissive:0xffd59a,emissiveIntensity:.55}),1400);
+ const dm=new THREE.Object3D();let ci=0;
+ tiers.forEach(([y,r])=>{const n=Math.round(r*15);for(let i=0;i<n;i++){const a=i/n*TAU,len=3+((i%3)?1:3);for(let j=0;j<len&&ci<1400;j++){dm.position.set(Math.cos(a)*r,y-.14-j*.17,Math.sin(a)*r);dm.rotation.set(0,a,0);dm.scale.set(.8,1.3,.8);dm.updateMatrix();cr.setMatrixAt(ci++,dm.matrix)}}});
+ for(let i=0;i<120&&ci<1400;i++){const a=rnd()*TAU,r=rnd()*1.1;dm.position.set(Math.cos(a)*r,17.4+rnd()*3.4,Math.sin(a)*r);dm.updateMatrix();cr.setMatrixAt(ci++,dm.matrix)}
+ cr.count=ci;ch.add(cr);
+ const halo=new THREE.Sprite(new THREE.SpriteMaterial({map:T.glow,color:0xffd9a0,blending:THREE.AdditiveBlending,depthWrite:false,transparent:true,opacity:.75}));halo.scale.set(9,9,1);halo.position.set(0,19.6,0);ch.add(halo);
+ // entrance
+ const e=new THREE.Group();e.position.copy(onWall(bayA(0),R-.15,0));e.lookAt(0,0,0);world.add(e);
+ const fs=new THREE.Shape();fs.moveTo(-2.8,0);fs.lineTo(2.8,0);fs.lineTo(2.8,7.6);fs.lineTo(-2.8,7.6);fs.closePath();fs.holes.push(archP(new THREE.Path(),4.2,6.6,4.6,0,.15));
+ mesh(new THREE.ExtrudeGeometry(fs,{depth:.45,bevelEnabled:true,bevelThickness:.03,bevelSize:.03,bevelSegments:1,curveSegments:24}),mat(0xffffff,{map:T.frame,roughness:.45}),0,0,0,e);
+ const og=new THREE.ShapeGeometry(archP(new THREE.Shape(),4.2,6.6,4.6));const ou=og.attributes.uv;for(let i=0;i<ou.count;i++)ou.setXY(i,ou.getX(i)/4.2+.5,ou.getY(i)/6.6);
+ mesh(og,new THREE.MeshBasicMaterial({map:T.outside,color:new THREE.Color(1.5,1.45,1.35)}),0,.15,.03,e);
+ mesh(og,mat(0xc9a050,{metalness:.7,roughness:.4,alphaMap:T.lattice,alphaTest:.5,side:THREE.DoubleSide}),0,.15,.12,e);
+ mesh(box(4.25,.12,.2),M.goldDim,0,4.15,.15,e);
+ [[-1.05,-1.15,.525],[1.05,1.15,-.525]].forEach(([hx,ry,ox])=>{const pv=new THREE.Group();pv.position.set(hx,.15,.3);pv.rotation.y=ry;e.add(pv);mesh(box(1.05,3.95,.08),[M.wood,M.wood,M.wood,M.wood,mat(0xffffff,{map:T.door,roughness:.55}),mat(0xffffff,{map:T.door,roughness:.55})],ox,1.975,0,pv)});
+ addTrim(e,4.2,6.6,4.6);
+}
+function addTrim(g,w,h,s){const pts=archP(new THREE.Path(),w+.06,h+.03,s,0,.15).getPoints(30).map(p=>V(p.x,p.y,.47));mesh(new THREE.TubeGeometry(new THREE.CatmullRomCurve3(pts),90,.04,6),M.gold,0,0,0,g)}
+
+/* ---------------- niches & exhibits ---------------- */
+const lights=[];
+function niche(k,id,glass=true,w=2.3,bh=.9,gh=1.25,d=1.3){
+ const g=new THREE.Group();g.position.copy(onWall(bayA(k),R-.15,0));g.lookAt(0,0,0);world.add(g);g.userData.ex=id;clickables.push(g);
+ const fs=new THREE.Shape();fs.moveTo(-2.2,0);fs.lineTo(2.2,0);fs.lineTo(2.2,6.3);fs.lineTo(-2.2,6.3);fs.closePath();fs.holes.push(archP(new THREE.Path(),3.4,5.4,3.6,0,.15));
+ mesh(new THREE.ExtrudeGeometry(fs,{depth:.45,bevelEnabled:true,bevelThickness:.03,bevelSize:.03,bevelSegments:1,curveSegments:24}),mat(0xffffff,{map:T.frame,roughness:.45}),0,0,0,g);
+ const bg=new THREE.ShapeGeometry(archP(new THREE.Shape(),3.4,5.4,3.6));const u=bg.attributes.uv;for(let i=0;i<u.count;i++)u.setXY(i,u.getX(i)/3.4+.5,u.getY(i)/5.4);
+ mesh(bg,mat(0xffffff,{map:T.niche,roughness:.7,emissive:0xffffff,emissiveMap:T.niche,emissiveIntensity:.25}),0,.15,.01,g);
+ addTrim(g,3.4,5.4,3.6);
+ const L=new THREE.PointLight(0xffd9a6,1.25,6.5,2);L.position.set(0,3.4,1.7);g.add(L);lights.push(L);
+ const out={g,top:bh,content:new THREE.Group()};
+ if(glass){mesh(box(w,bh,d),M.dark,0,bh/2,.95,g);mesh(box(w+.04,.06,d+.04),M.goldDim,0,bh,.95,g);
+  const gl=mesh(box(w-.04,gh,d-.04),glassMat(),0,bh+gh/2+.03,.95,g);gl.renderOrder=2;EX[id].glass=gl;
+  const ed=new THREE.LineSegments(new THREE.EdgesGeometry(box(w-.04,gh,d-.04)),new THREE.LineBasicMaterial({color:0xd4af37,transparent:true,opacity:.7}));ed.position.copy(gl.position);g.add(ed);gl.userData.edges=ed;
+  const pl=mesh(new THREE.PlaneGeometry(.95,.28),new THREE.MeshBasicMaterial({map:plaqueT(EX[id].title.replace('Соборная мечеть ','Мечеть ').replace('Юность Темура: ',''),EX[id].facts[0][0]+' · '+EX[id].facts[0][1].split(' ').slice(0,3).join(' '))}),0,bh*.55,.95+d/2+.004,g);
+  out.content.position.set(0,bh+.03,.95);g.add(out.content)}
+ return out}
+function buildExhibits(){
+ // central Quran
+ const c=new THREE.Group();world.add(c);c.userData.ex='quran';clickables.push(c);
+ const mt=mat(0xffffff,{map:T.marble,roughness:.25});
+ mesh(cyl(2,2.1,.18,8),mt,0,.09,0,c);mesh(cyl(1.7,1.8,.18,8),mt,0,.27,0,c);mesh(cyl(1.25,1.35,.82,8),mt,0,.77,0,c);mesh(cyl(1.32,1.32,.06,8),M.gold,0,1.15,0,c);mesh(cyl(1.38,1.32,.08,8),M.lapis,0,1.22,0,c);
+ const bk=book(1);bk.position.y=1.26;c.add(bk);
+ const gd=mesh(new THREE.SphereGeometry(1.06,48,24,0,TAU,0,PI/2),glassMat(),0,1.26,0,c);gd.renderOrder=2;EX.quran.glass=gd;
+ const gr=mesh(new THREE.TorusGeometry(1.07,.035,8,64),M.gold,0,1.27,0,c);gr.rotation.x=PI/2;
+ const sp=new THREE.SpotLight(0xffdcae,3.2,16,.3,.6,1.2);sp.position.set(0,9.5,2.6);sp.target.position.set(0,1.5,0);world.add(sp,sp.target);
+ // origin: sword & helmet
+ const o=niche(1,'origin');const oc=o.content;
+ mesh(box(1.4,.12,.5),M.velvet,-.25,.06,0,oc);
+ const sw=new THREE.Group();sw.position.set(-.55,.13,0);sw.rotation.y=.18;oc.add(sw);
+ const bs=new THREE.Shape();bs.moveTo(0,-.022);bs.quadraticCurveTo(.5,-.03,.95,.035);bs.lineTo(.99,.05);bs.quadraticCurveTo(.5,.005,0,.022);bs.closePath();
+ const bl=mesh(new THREE.ExtrudeGeometry(bs,{depth:.006,bevelEnabled:true,bevelThickness:.003,bevelSize:.003,bevelSegments:1,curveSegments:16}),M.steel,0,0,0,sw);bl.rotation.x=-PI/2;
+ mesh(box(.035,.025,.17),M.gold,0,.004,0,sw);const gp=mesh(cyl(.017,.017,.16,10),M.leather,-.09,.004,0,sw);gp.rotation.z=PI/2;mesh(new THREE.SphereGeometry(.028,12,8),M.gold,-.18,.004,0,sw);
+ const sb=mesh(box(1,.035,.06),M.velvet,-.1,.15,-.15,oc);sb.rotation.y=.18;mesh(box(.12,.04,.07),M.gold,.32,.15,-.07,oc).rotation.y=.18;
+ const hp=[[.13,0],[.136,.04],[.13,.09],[.11,.15],[.075,.2],[.035,.245],[.012,.29],[.006,.34],[0,.35]].map(([x,y])=>new THREE.Vector2(x,y));
+ const hel=new THREE.Group();hel.position.set(.68,0,-.05);oc.add(hel);mesh(cyl(.035,.06,.26,12),M.wood,0,.13,0,hel);
+ mesh(new THREE.LatheGeometry(hp,32),mat(0xc9b07a,{metalness:.9,roughness:.3}),0,.3,0,hel);const hb=mesh(new THREE.TorusGeometry(.134,.01,6,32),M.gold,0,.33,0,hel);hb.rotation.x=PI/2;
+ mesh(cyl(.13,.16,.15,24,true),mat(0xffffff,{map:T.chain,metalness:.8,roughness:.4,side:THREE.DoubleSide}),0,.24,0,hel);
+ // laws: jade stele + Tuzuk book
+ const lg=new THREE.Group();lg.position.copy(onWall(bayA(2),R-.15,0));lg.lookAt(0,0,0);world.add(lg);lg.userData.ex='laws';clickables.push(lg);
+ {const fs=new THREE.Shape();fs.moveTo(-2.2,0);fs.lineTo(2.2,0);fs.lineTo(2.2,6.3);fs.lineTo(-2.2,6.3);fs.closePath();fs.holes.push(archP(new THREE.Path(),3.4,5.4,3.6,0,.15));
+  mesh(new THREE.ExtrudeGeometry(fs,{depth:.45,bevelEnabled:true,bevelThickness:.03,bevelSize:.03,bevelSegments:1,curveSegments:24}),mat(0xffffff,{map:T.frame,roughness:.45}),0,0,0,lg);
+  const bg=new THREE.ShapeGeometry(archP(new THREE.Shape(),3.4,5.4,3.6));const u=bg.attributes.uv;for(let i=0;i<u.count;i++)u.setXY(i,u.getX(i)/3.4+.5,u.getY(i)/5.4);
+  mesh(bg,mat(0xffffff,{map:T.niche,roughness:.7,emissive:0xffffff,emissiveMap:T.niche,emissiveIntensity:.25}),0,.15,.01,lg);addTrim(lg,3.4,5.4,3.6);
+  const L=new THREE.PointLight(0xffd9a6,1.6,7,2);L.position.set(0,3.6,1.8);lg.add(L)}
+ mesh(box(2.3,.35,.9),mt,0,.175,.6,lg);mesh(box(2.34,.04,.94),M.goldDim,0,.35,.6,lg);
+ const jade=T.jade;jade.repeat.set(1/1.9,1/3.2);jade.offset.set(.5,0);
+ mesh(new THREE.ExtrudeGeometry(archP(new THREE.Shape(),1.9,3.2,2.1),{depth:.22,bevelEnabled:true,bevelThickness:.02,bevelSize:.02,bevelSegments:2,curveSegments:24}),[mat(0xffffff,{map:jade,roughness:.22,metalness:.1,emissive:0xffffff,emissiveMap:jade,emissiveIntensity:.15}),M.jade||mat(0x16352d,{roughness:.25})],0,.35,.42,lg);
+ const ls=new THREE.Group();ls.position.set(0,0,1.55);lg.add(ls);mesh(cyl(.28,.34,.85,8),mt,0,.425,0,ls);mesh(cyl(.32,.32,.04,8),M.gold,0,.86,0,ls);const b2=book(.5,1);b2.position.y=.88;ls.add(b2);
+ for(const sx of [-.8,.8]){const sc=mesh(cyl(.045,.045,.45,12),M.paper,sx,.4,.85,lg);sc.rotation.z=PI/2;mesh(cyl(.05,.05,.04,12),M.gold,sx,.4,.85,lg).rotation.z=PI/2}
+ // observatory
+ const ob=niche(3,'observatory',true,2.3,.9,1.05).content;
+ mesh(cyl(.62,.66,.06,48),M.stone,0,.03,0,ob);mesh(cyl(.5,.5,.3,48),mat(0xffffff,{map:T.arcade,roughness:.8}),0,.21,0,ob);const t2=T.arcade.clone();t2.repeat.set(2,1);t2.needsUpdate=true;mesh(cyl(.44,.48,.14,48),mat(0xffffff,{map:t2,roughness:.8}),0,.43,0,ob);
+ mesh(box(.12,.006,1.02),M.recess,0,.503,0,ob);const arc=mesh(new THREE.TorusGeometry(.5,.022,8,40,PI/2),M.cream,0,.02,.1,ob);arc.rotation.y=PI/2;
+ for(let i=0;i<6;i++){const tr=mesh(new THREE.ConeGeometry(.06,.22,8),mat(0x2f5a2a,{roughness:.9}),-.85+i*.06*(i%2?1:-1)+(i>2?1.55:0),.11,-.35+(i%3)*.2,ob)}
+ // models
+ const gm=niche(5,'gurEmir').content;
+ mesh(box(2.1,.02,1.15),M.stone,0,.01,0,gm);mesh(cyl(.42,.42,.36,8),mat(0xffffff,{map:T.brick,roughness:.8}),0,.2,-.08,gm);mesh(cyl(.43,.43,.04,8),M.tileB,0,.4,-.08,gm);
+ mesh(cyl(.3,.3,.3,32),M.tileB,0,.57,-.08,gm);mesh(cyl(.305,.305,.07,32),M.cream,0,.66,-.08,gm);mesh(bulb(.3,.42,.28,32,.07),M.turq,0,.72,-.08,gm);
+ mesh(cyl(.006,.006,.1,6),M.gold,0,1.19,-.08,gm);mesh(new THREE.SphereGeometry(.016,8,6),M.gold,0,1.25,-.08,gm);
+ portal(.44,.6,.07,gm,0,.48);minaret(.035,.5,gm,-.38,-.42);minaret(.035,.5,gm,.38,-.42);
+ const rg=niche(6,'registan').content;
+ mesh(box(2.15,.02,1.18),mat(0xd8c49c,{roughness:.9}),0,.01,0,rg);
+ const madrasa=(w,d,h,x,z,ry,o)=>{const g=new THREE.Group();g.position.set(x,.02,z);g.rotation.y=ry;rg.add(g);mesh(box(w,h,d),mat(0xffffff,{map:T.brick,roughness:.8}),0,h/2,0,g);portal(w*.42,h*1.8,.07,g,0,d/2);if(o.min){minaret(.032,h*2.6,g,-w/2+.02,d/2-.02);minaret(.032,h*2.6,g,w/2-.02,d/2-.02)}(o.domes||[]).forEach(([dx,dz,r,rb])=>smallDome(g,dx,h,dz,r,rb));return g};
+ madrasa(.74,.48,.26,-.78,0,PI/2,{min:1,domes:[[-.22,-.08,.08,0],[.22,-.08,.08,0]]});
+ madrasa(.74,.48,.26,.78,0,-PI/2,{min:1,domes:[[-.2,-.1,.09,20],[.2,-.1,.09,20]]});
+ madrasa(.92,.4,.24,0,-.34,0,{min:0,domes:[[-.26,-.02,.13,0]]});
+ for(let i=0;i<4;i++)mesh(box(.3,.004,.3),M.stone,(i%2-.5)*.32,.024,.12+(i>>1)*.0,rg);
+ const bb=niche(7,'bibiKhanym').content;
+ mesh(box(2.15,.02,1.18),M.stone,0,.01,0,bb);
+ [[0,-.52,2.0,.03],[0,.52,.7,.03]].forEach(([x,z,w])=>{mesh(box(w,.12,.03),M.brick,x,.08,z,bb)});[-1,1].forEach(s=>{mesh(box(.03,.12,1.04),M.brick,s*1,.08,0,bb);mesh(box(.65,.12,.03),M.brick,s*.68,.08,.52,bb);minaret(.03,.4,bb,s*1,-.52,8);minaret(.03,.4,bb,s*1,.52,8)});
+ mesh(box(.6,.42,.42),mat(0xffffff,{map:T.brick,roughness:.8}),0,.23,-.24,bb);portal(.52,.78,.08,bb,0,-.01);mesh(cyl(.2,.2,.16,32),M.tileB,0,.52,-.24,bb);mesh(bulb(.21,.32,.12,0,0),M.turq,0,.6,-.24,bb);
+ [-1,1].forEach(s=>{mesh(box(.3,.26,.3),M.brick,s*.62,.15,-.18,bb);smallDome(bb,s*.62,.28,-.18,.11,16)});
+ portal(.36,.5,.07,bb,0,.46);minaret(.05,.62,bb,-.24,.46,8);minaret(.05,.62,bb,.24,.46,8);
+ // panel
+ const pa=bayA(4),th=PI/2-pa,span=42*D;
+ const pm=mesh(new THREE.CylinderGeometry(R-.25,R-.25,5.2,64,1,true,th-span/2,span),mat(0xffffff,{map:T.panel,side:THREE.BackSide,roughness:.8,emissive:0xffffff,emissiveMap:T.panel,emissiveIntensity:.32}),0,4.6,0,world);
+ const pg=new THREE.Group();pg.add(pm);world.add(pg);pg.userData.ex='panel';clickables.push(pg);
+ const ps=new THREE.SpotLight(0xffe9c8,1.6,24,.62,.7,1);ps.position.set(0,8,-1.5);ps.target.position.copy(onWall(pa,13.7,4.4));world.add(ps,ps.target);
+ // entrance clickable
+ world.children.forEach(ch=>{if(ch.isGroup&&!ch.userData.ex&&ch.position.z>13.5)ch.userData.ex='entrance',clickables.push(ch)});
+}
+function book(s,tuzuk){
+ const g=new THREE.Group();g.scale.setScalar(s);const a=25*D,cy=.5*Math.sin(a);
+ const rb=mat(0x6a3f22,{roughness:.5});
+ for(const sg of [1,-1]){const b=mesh(box(1,.035,.62),rb,0,cy,0,g);b.rotation.z=sg*a}
+ for(const sg of [1,-1]){const dx=Math.cos(a)*.25,dy=Math.sin(a)*.25,nx=-Math.sin(a)*sg,ny=Math.cos(a);
+  const cv=mesh(box(.5,.016,.66),M.leather,sg*dx+nx*.03,cy+dy+ny*.03,0,g);cv.rotation.z=sg*a;
+  const pmats=[M.paper,M.paper,mat(0xffffff,{map:sg>0?T.pageR:T.pageL,roughness:.9}),M.paper,M.paper,M.paper];
+  const pg=mesh(box(.46,.045,.6),pmats,sg*dx+nx*.062,cy+dy+ny*.062,0,g);pg.rotation.z=sg*a}
+ return g}
+
+/* ---------------- light, rays, dust ---------------- */
+const shaftVS='varying float vY;varying vec3 vN;varying vec3 vV;void main(){vY=uv.y;vec4 mv=modelViewMatrix*vec4(position,1.);vN=normalize(normalMatrix*normal);vV=normalize(-mv.xyz);gl_Position=projectionMatrix*mv;}';
+const shaftFS='uniform float uT;uniform float uO;uniform vec3 uC;varying float vY;varying vec3 vN;varying vec3 vV;void main(){float e=pow(abs(dot(vN,vV)),1.6);float a=smoothstep(0.,.3,vY)*smoothstep(1.,.86,vY)*(.35+.65*vY);float f=.85+.15*sin(uT*.6+vY*7.);gl_FragColor=vec4(uC*e*a*f*uO,1.);}';
+let dust;
+function shaft(W,F,r1,r2,op,col=[1,.86,.62]){const L=W.distanceTo(F),m=new THREE.ShaderMaterial({uniforms:{uT:{value:0},uO:{value:op},uC:{value:new THREE.Vector3(...col)}},vertexShader:shaftVS,fragmentShader:shaftFS,transparent:true,depthWrite:false,blending:THREE.AdditiveBlending,side:THREE.DoubleSide});shaftMats.push(m);const s=mesh(new THREE.CylinderGeometry(r1,r2,L,32,1,true),m,0,0,0,world);s.position.copy(W).add(F).multiplyScalar(.5);s.quaternion.setFromUnitVectors(V(0,1,0),W.clone().sub(F).normalize());return s}
+function buildLight(){
+ world.add(new THREE.HemisphereLight(0x9fc6e8,0x6a4a26,.28),new THREE.AmbientLight(0x23345a,.12));
+ const cl=new THREE.PointLight(0xffe0b0,.72,0,0);cl.position.set(0,18.6,0);world.add(cl);
+ const el=new THREE.PointLight(0xfff0d0,1.3,10,2);el.position.copy(onWall(bayA(0),11.6,3));world.add(el);
+ const sunA=157.5*D,elv=48*D,d=V(-Math.cos(sunA)*Math.cos(elv),-Math.sin(elv),-Math.sin(sunA)*Math.cos(elv));
+ const pools=[],dustSrc=[];
+ const poolMat=new THREE.MeshBasicMaterial({map:T.glow,color:0xffd7a0,transparent:true,opacity:.42,blending:THREE.AdditiveBlending,depthWrite:false});
+ for(const aw of [123.75,146.25,168.75,191.25]){const a=aw*D,W=onWall(a,R-.6,12),t=W.y/-d.y,F=W.clone().addScaledVector(d,t);F.y=0;shaft(W,F,.5,.9,.5);dustSrc.push([W,F,.5,.9]);
+  const pl=mesh(new THREE.PlaneGeometry(2.1,2.1/Math.sin(elv)),poolMat,F.x,.015,F.z,world);pl.rotation.set(-PI/2,0,Math.atan2(-d.x,-d.z));
+  const gs=new THREE.Sprite(new THREE.SpriteMaterial({map:T.glow,color:0xffe6b8,blending:THREE.AdditiveBlending,depthWrite:false,transparent:true,opacity:.8}));gs.scale.set(3.2,4.2,1);gs.position.copy(onWall(a,R-.55,12));world.add(gs)}
+ shaft(V(0,29.6,0),V(0,1.3,0),1.3,2.1,.22,[1,.93,.78]);dustSrc.push([V(0,29.6,0),V(0,1.3,0),1.3,2.1]);
+ const dW=onWall(bayA(0),13.6,3.6),dF=V(0,0,6.6);shaft(dW,dF,1.5,2.3,.24,[1,.95,.8]);dustSrc.push([dW,dF,1.5,2.3]);
+ const dp=mesh(new THREE.PlaneGeometry(3.4,5),poolMat,0,.016,8,world);dp.rotation.x=-PI/2;
+ // dust
+ const N=mobile?1100:2200,pos=new Float32Array(N*3),aR=new Float32Array(N),aB=new Float32Array(N);
+ for(let i=0;i<N;i++){let p;if(i<N*.72){const [W,F,r1,r2]=dustSrc[i%dustSrc.length],t=rr(.05,.95),r=(r1+(r2-r1)*t)*Math.sqrt(rnd()),an=rnd()*TAU;p=W.clone().lerp(F,t).add(V(Math.cos(an)*r,rr(-.3,.3),Math.sin(an)*r));aB[i]=rr(.5,1)}else{const r=Math.sqrt(rnd())*11.5,an=rnd()*TAU;p=V(Math.cos(an)*r,rr(.6,22),Math.sin(an)*r);aB[i]=rr(.12,.3)}pos.set([p.x,p.y,p.z],i*3);aR[i]=rnd()}
+ const dg=new THREE.BufferGeometry();dg.setAttribute('position',new THREE.BufferAttribute(pos,3));dg.setAttribute('aR',new THREE.BufferAttribute(aR,1));dg.setAttribute('aB',new THREE.BufferAttribute(aB,1));
+ dust=new THREE.Points(dg,new THREE.ShaderMaterial({transparent:true,depthWrite:false,blending:THREE.AdditiveBlending,uniforms:{uT:{value:0},uPR:{value:renderer.getPixelRatio()}},
+  vertexShader:'attribute float aR;attribute float aB;uniform float uT;uniform float uPR;varying float vA;void main(){vec3 p=position;float t=uT*.22+aR*40.;p+=vec3(sin(t*.7+aR*9.)*.35,sin(t*.45+aR*5.)*.3,cos(t*.6+aR*7.)*.35);vec4 mv=modelViewMatrix*vec4(p,1.);gl_Position=projectionMatrix*mv;gl_PointSize=(1.2+aR*2.2)*uPR*(14./-mv.z);vA=aB*(.5+.5*sin(uT*1.3+aR*30.));}',
+  fragmentShader:'varying float vA;void main(){float d=length(gl_PointCoord-.5);gl_FragColor=vec4(vec3(1.,.88,.66)*smoothstep(.5,0.,d)*vA,1.);}'}));
+ dust.frustumCulled=false;world.add(dust);
+}
+
+/* ---------------- hotspots ---------------- */
+const hsList=[];
+function buildHotspots(){for(const id in EX){const e=EX[id];if(!e.hs)continue;const core=new THREE.Sprite(new THREE.SpriteMaterial({map:T.hs,depthTest:false,depthWrite:false,transparent:true,blending:THREE.AdditiveBlending}));core.position.copy(e.hs);core.renderOrder=20;core.userData.id=id;world.add(core);
+ const ring=new THREE.Sprite(new THREE.SpriteMaterial({map:T.ring,depthTest:false,depthWrite:false,transparent:true,blending:THREE.AdditiveBlending}));ring.position.copy(e.hs);ring.renderOrder=19;world.add(ring);
+ const s=id==='dome'?1.6:.5;hsList.push({id,core,ring,s,ph:hsList.length*.7})}}
+
+/* ---------------- camera state ---------------- */
+const view={pos:V(0,1.7,7),yaw:-PI/2,pitch:.5};
+let mode='intro',prevMode='tour',zoom=1,tw=null,orb=null,saved=null,tourIdx=0,curEx=null,hover=null;
+const visited=new Set();
+const ease=k=>k<.5?4*k*k*k:1-Math.pow(-2*k+2,3)/2;
+const lookYP=(f,t)=>{const d=t.clone().sub(f);return [Math.atan2(d.z,d.x),Math.atan2(d.y,Math.hypot(d.x,d.z))]};
+function clampWalk(p){const r=Math.hypot(p.x,p.z);if(r>10.8){p.x*=10.8/r;p.z*=10.8/r}else if(r<2.4){const s=r<.01?1:2.4/r;if(r<.01)p.z=2.4;else{p.x*=s;p.z*=s}}return p}
+function flyTo(v,cb,dur){
+ const pos=v.pos.clone();let yaw=v.yaw,pitch=v.pitch;if(v.look)[yaw,pitch]=lookYP(pos,v.look);
+ const p0=view.pos.clone(),dist=p0.distanceTo(pos);let dy=yaw-view.yaw;dy=Math.atan2(Math.sin(dy),Math.cos(dy));
+ let ctrl=null;if(mode!=='inspect'&&!v.direct){const a=V(p0.x,0,p0.z),ab=V(pos.x-p0.x,0,pos.z-p0.z),L=ab.lengthSq();if(L>.01){const t=Math.max(0,Math.min(1,-a.dot(ab)/L)),cp=a.clone().addScaledVector(ab,t),dc=cp.length();if(dc<3.2&&t>.04&&t<.96){const n=dc>.05?cp.clone().normalize():V(-ab.z,0,ab.x).normalize();ctrl=cp.addScaledVector(n,2*(3.6-dc));ctrl.y=(p0.y+pos.y)/2}}}
+ dur=reduce?.01:(dur||Math.min(3.2,Math.max(1.3,1.1+dist*.1+Math.abs(dy)*.25)));
+ const y0=view.yaw,pi0=view.pitch;
+ tw={t:0,dur,rotFree:false,cb,step(k){if(ctrl){const u=1-k;view.pos.set(u*u*p0.x+2*u*k*ctrl.x+k*k*pos.x,u*u*p0.y+2*u*k*ctrl.y+k*k*pos.y,u*u*p0.z+2*u*k*ctrl.z+k*k*pos.z)}else view.pos.lerpVectors(p0,pos,k);if(!this.rotFree){view.yaw=y0+dy*k;view.pitch=pi0+(pitch-pi0)*k}}};
+}
+const orbPos=()=>orb.t.clone().add(V(Math.cos(orb.el)*Math.cos(orb.az),Math.sin(orb.el),Math.cos(orb.el)*Math.sin(orb.az)).multiplyScalar(orb.d));
+
+/* ---------------- music: dutar + nay ---------------- */
+const Music={ctx:null,on:true,duck:false,
+ init(){if(this.ctx)return;const AC=window.AudioContext||window.webkitAudioContext;if(!AC)return;const c=this.ctx=new AC();
+  this.out=c.createGain();this.out.gain.value=0;const comp=c.createDynamicsCompressor();this.out.connect(comp);comp.connect(c.destination);
+  const rev=c.createConvolver(),n=c.sampleRate*3.4|0,ib=c.createBuffer(2,n,c.sampleRate);for(let ch=0;ch<2;ch++){const d=ib.getChannelData(ch);for(let i=0;i<n;i++)d[i]=(Math.random()*2-1)*Math.pow(1-i/n,2.8)}rev.buffer=ib;
+  const wet=c.createGain();wet.gain.value=.6;rev.connect(wet);wet.connect(this.out);this.bus=c.createGain();this.bus.connect(this.out);this.bus.connect(rev);
+  const ks=f=>{const sr=c.sampleRate,len=sr*2.4|0,b=c.createBuffer(1,len,sr),d=b.getChannelData(0),N=Math.round(sr/f),buf=new Float32Array(N);for(let i=0;i<N;i++)buf[i]=Math.random()*2-1;let j=0;for(let i=0;i<len;i++){const nx=(j+1)%N;d[i]=buf[j];buf[j]=.5*(buf[j]+buf[nx])*.9965;j=nx}return b};
+  this.str={D:ks(146.83),A:ks(220),G:ks(196),d:ks(293.66)};
+  const dr=c.createGain();dr.gain.value=.03;const lp=c.createBiquadFilter();lp.type='lowpass';lp.frequency.value=420;lp.connect(dr);dr.connect(this.bus);
+  for(const f of [73.42,110]){const o=c.createOscillator();o.type='sawtooth';o.frequency.value=f;o.connect(lp);o.start()}
+  const o=c.createOscillator(),o2=c.createOscillator(),g=c.createGain(),f=c.createBiquadFilter(),vib=c.createOscillator(),vg=c.createGain(),g2=c.createGain();
+  o.type='triangle';o2.type='sine';g2.gain.value=.22;vib.frequency.value=5.3;vg.gain.value=3.5;vib.connect(vg);vg.connect(o.frequency);vg.connect(o2.frequency);
+  f.type='lowpass';f.frequency.value=2200;o.connect(f);o2.connect(g2);g2.connect(f);f.connect(g);g.gain.value=0;
+  const nb=c.createBuffer(1,c.sampleRate*2,c.sampleRate),nd=nb.getChannelData(0);for(let i=0;i<nd.length;i++)nd[i]=Math.random()*2-1;const ns=c.createBufferSource();ns.buffer=nb;ns.loop=true;const bp=c.createBiquadFilter();bp.type='bandpass';bp.frequency.value=1600;bp.Q.value=.9;const ng=c.createGain();ng.gain.value=.12;ns.connect(bp);bp.connect(ng);ng.connect(g);
+  const pan=c.createStereoPanner?c.createStereoPanner():c.createGain();if(pan.pan)pan.pan.value=.18;g.connect(pan);pan.connect(this.bus);
+  o.start();o2.start();vib.start();ns.start();this.nay={o,o2,g};
+  this.E=.24;this.next=c.currentTime+.3;this.beat=0;this.melT=c.currentTime+3;this.deg=0;this.timer=setInterval(()=>this.sched(),110);this.apply()},
+ pluck(t,b,v,p=0){const c=this.ctx,s=c.createBufferSource(),g=c.createGain();s.buffer=b;g.gain.value=v;s.connect(g);if(c.createStereoPanner){const pn=c.createStereoPanner();pn.pan.value=p;g.connect(pn);pn.connect(this.bus)}else g.connect(this.bus);s.start(t);s.stop(t+2.4)},
+ sched(){const c=this.ctx;if(!c||c.state!=='running')return;if(this.next<c.currentTime)this.next=c.currentTime+.05;if(this.melT<c.currentTime)this.melT=c.currentTime+.5;
+  const pat=[[1,1],[0,0],[.5,0],[.7,1],[0,0],[.5,0],[1,1],[0,0],[.55,2],[.7,1],[.4,0],[.5,0]];
+  while(this.next<c.currentTime+.5){const [v,kind]=pat[this.beat%12],bar=(this.beat/12|0)%4;if(v){const lo=bar===2?this.str.G:this.str.D;this.pluck(this.next,lo,v*.33,-.25);if(kind)this.pluck(this.next+.018,kind===2?this.str.d:this.str.A,v*.26,-.15)}this.next+=this.E;this.beat++}
+  if(this.melT<c.currentTime+.6){const sc=[0,1,4,5,7,8,10,12,13,16,17],n=5+(Math.random()*5|0),{o,o2,g}=this.nay;let t=this.melT;
+   for(let i=0;i<n;i++){this.deg=Math.max(0,Math.min(10,this.deg+[-2,-1,-1,1,1,2][Math.random()*6|0]));if(i===n-1)this.deg=[0,4,7][Math.random()*3|0];const f=293.66*Math.pow(2,sc[this.deg]/12),dur=(i===n-1?[4,6][Math.random()*2|0]:[1,2,2,3][Math.random()*4|0])*this.E;
+    o.frequency.setTargetAtTime(f,t,.035);o2.frequency.setTargetAtTime(f*2,t,.035);g.gain.setTargetAtTime(.07,t-.02,.012);g.gain.setTargetAtTime(.15,t+.03,.06);t+=dur}
+   g.gain.setTargetAtTime(0,t-.1,.2);this.melT=t+this.E*(6+Math.random()*10)}},
+ apply(){if(!this.ctx)return;const c=this.ctx,v=this.on?(this.duck?.16:.42):0;if(this.on&&c.state==='suspended')c.resume();this.out.gain.setTargetAtTime(v,c.currentTime,.5);clearTimeout(this.st);if(!this.on)this.st=setTimeout(()=>{if(!this.on)c.suspend()},1600)},
+ set(v){this.on=v;this.apply();for(const b of ['#bMusic','#bMusic0'])$(b).setAttribute('aria-pressed',v)},
+ setDuck(v){this.duck=v;this.apply()}};
+
+/* ---------------- guide: speech + subtitles ---------------- */
+const synth=window.speechSynthesis;let voices=[];
+const loadVoices=()=>{try{voices=synth?synth.getVoices():[]}catch(e){voices=[]}};if(synth){loadVoices();synth.onvoiceschanged=loadVoices}
+const subs=$('#subs'),subT=$('#subT'),subS=$('#subS');
+const Guide={s:[],i:0,playing:false,paused:false,tok:0,voiceOn:true,onS:null,onEnd:null,timer:0,dog:0,
+ start(text,onS,onEnd){this.stop(true);this.s=text.match(/[^.!?]+[.!?]+[»“"]*\s*|[^.!?]+$/g).map(x=>x.trim()).filter(Boolean);this.i=0;this.onS=onS;this.onEnd=onEnd;this.playing=true;this.paused=false;Music.setDuck(true);this.say();ui()},
+ say(){if(!this.playing||this.paused)return;if(this.i>=this.s.length){this.playing=false;Music.setDuck(false);setTimeout(()=>{if(!this.playing)subs.classList.remove('show')},2500);ui();this.onEnd&&this.onEnd();return}
+  const s=this.s[this.i],tok=++this.tok,t0=performance.now(),adv=()=>{if(tok!==this.tok)return;clearTimeout(this.dog);this.i++;this.say()};
+  subT.textContent=s;subs.classList.add('show');this.onS&&this.onS(this.i);
+  const ru=voices.find(v=>/^ru/i.test(v.lang)),canSpeak=synth&&this.voiceOn&&!this.broken&&!(voices.length&&!ru);
+  subS.textContent=canSpeak||!this.voiceOn?'Гид':'Гид (субтитры)';
+  if(canSpeak){try{const u=new SpeechSynthesisUtterance(s);u.lang='ru-RU';const pref=voices.filter(v=>/^ru/i.test(v.lang)).sort((a,b)=>(/google|milena|svetlana|dariya|natural/i.test(b.name)?1:0)-(/google|milena|svetlana|dariya|natural/i.test(a.name)?1:0))[0];if(pref)u.voice=pref;u.rate=.96;u.pitch=1;u.onend=()=>{if(tok!==this.tok)return;const el=performance.now()-t0;if(el<s.length*22){this.broken=true;subS.textContent='Гид (субтитры)';clearTimeout(this.dog);this.timer=setTimeout(adv,Math.max(800,s.length*62-el))}else adv()};u.onerror=e=>{if(tok!==this.tok)return;clearTimeout(this.dog);this.timer=setTimeout(adv,Math.max(1800,s.length*55))};synth.cancel();synth.speak(u);this.dog=setTimeout(adv,s.length*150+4000)}catch(e){this.timer=setTimeout(adv,Math.max(2600,s.length*62))}}
+  else this.timer=setTimeout(adv,Math.max(2600,s.length*62))},
+ pause(){if(!this.playing)return;this.paused=true;this.tok++;clearTimeout(this.timer);clearTimeout(this.dog);synth&&synth.cancel();Music.setDuck(false);ui()},
+ resume(){if(!this.paused)return;this.paused=false;Music.setDuck(true);this.say();ui()},
+ stop(keep){this.playing=false;this.paused=false;this.tok++;clearTimeout(this.timer);clearTimeout(this.dog);synth&&synth.cancel();Music.setDuck(false);if(!keep)subs.classList.remove('show');ui()}};
+
+/* ---------------- UI ---------------- */
+const card=$('#card'),body=document.body;
+$('#steps').innerHTML=TOUR.map((s,i)=>`<li><button data-i="${i}" aria-label="Остановка ${i+1}: ${s.short}"><b>${i+1}</b><span>${s.short}</span></button></li>`).join('');
+function ui(){
+ const lis=[...document.querySelectorAll('#steps li')];lis.forEach((li,i)=>{li.classList.toggle('cur',i===tourIdx);li.classList.toggle('done',visited.has('stop'+i)&&i!==tourIdx)});
+ $('#progI').style.width=((tourIdx+1)/TOUR.length*100)+'%';
+ const pl=$('#pLbl'),pi=$('#pIco'),bp=$('#bPause');
+ if(Guide.playing&&!Guide.paused){pl.textContent='Пауза гида';pi.innerHTML='<path d="M7 5h3v14H7zM14 5h3v14h-3z"/>';bp.setAttribute('aria-label','Пауза гида')}
+ else if(Guide.paused){pl.textContent='Продолжить';pi.innerHTML='<path d="M7 4l13 8-13 8z"/>';bp.setAttribute('aria-label','Продолжить рассказ')}
+ else{pl.textContent='Повторить';pi.innerHTML='<path d="M4 12a8 8 0 1 0 3-6.2M4 4v5h5" fill="none" stroke="currentColor" stroke-width="2"/>';bp.setAttribute('aria-label','Повторить рассказ')}
+ $('#bPrev').disabled=mode==='tour'&&tourIdx===0;
+ $('#mLbl').textContent=mode==='free'?'К экскурсии':'Свободный осмотр';$('#bMode').setAttribute('aria-label',$('#mLbl').textContent);
+ body.classList.toggle('free',mode==='free');
+}
+function openCard(id,where){const e=EX[id];curEx=id;visited.add(id);
+ $('#cWhere').textContent=where;$('#cTitle').textContent=e.title;
+ $('#cFacts').innerHTML=e.facts.map(([a,b])=>`<dt>${a}</dt><dd>${b}</dd>`).join('');
+ $('#cBody').innerHTML=e.body.map(p=>`<p>${p}</p>`).join('');
+ const q=$('#cQuote');q.hidden=!e.quote;if(e.quote){$('#cQt').textContent='«'+e.quote[0].replace(/[«»]/g,'')+'»';$('#cQs').textContent=e.quote[1]}
+ $('#cInspect').hidden=!e.inspect;card.classList.add('open');card.setAttribute('aria-hidden','false');body.classList.add('cardopen');card.scrollTop=0}
+function closeCard(){card.classList.remove('open');card.setAttribute('aria-hidden','true');body.classList.remove('cardopen')}
+let cueT=[];const clearCues=()=>{cueT.forEach(clearTimeout);cueT=[]};
+function goStop(i){if(mode==='inspect')exitInspect(true);i=Math.max(0,Math.min(TOUR.length-1,i));mode='tour';tourIdx=i;clearCues();Guide.stop(true);$('#bNext').classList.remove('pulse');
+ const st=TOUR[i];visited.add('stop'+i);openCard(st.ex,`Остановка ${i+1} из ${TOUR.length}`);ui();
+ flyTo(st.view,()=>{if(mode!=='tour'||tourIdx!==i)return;narrate(i)});subs.classList.remove('show')}
+function narrate(i){const st=TOUR[i];Guide.start(st.text,si=>{const c=st.cues&&st.cues[si];if(c)c.forEach(([dl,v])=>cueT.push(setTimeout(()=>{if(mode==='tour'&&tourIdx===i)flyTo(v)},dl*1000)))},()=>{if(mode==='tour')$('#bNext').classList.add('pulse')})}
+function setFree(){if(mode==='inspect')exitInspect(true);mode='free';clearCues();Guide.stop();$('#bNext').classList.remove('pulse');ui();toast('Перетаскивайте, чтобы осмотреться. Нажмите на пол, чтобы пройти, или на золотую точку, чтобы открыть экспонат.')}
+function openEx(id){if(mode==='inspect')return;if(mode==='tour'&&TOUR[tourIdx].ex!==id){mode='free';clearCues();Guide.stop();ui()}if(mode==='intro')return;openCard(id,mode==='tour'?`Остановка ${tourIdx+1} из ${TOUR.length}`:'Экспонат');flyTo(EX[id].view)}
+function enterInspect(){const e=EX[curEx];if(!e||!e.inspect)return;const c=e.inspect;prevMode=mode;saved={pos:view.pos.clone(),yaw:view.yaw,pitch:view.pitch};
+ const bay=c.bay!=null?c.bay:e.bay;orb={t:c.t.clone(),az:bay!=null?bayA(bay)+PI:Math.atan2(view.pos.z,view.pos.x),base:bay!=null?bayA(bay)+PI:null,el:.32,d:c.d,min:c.min,max:c.max,full:c.full||bay==null};
+ const gl=EX[c.glassOf||curEx].glass;if(gl){gl.visible=false;if(gl.userData.edges)gl.userData.edges.visible=false}orb.glass=gl;
+ mode='inspect';body.classList.add('inspect');hsList.forEach(h=>{h.core.visible=h.ring.visible=false});flyTo({pos:orbPos(),look:orb.t,direct:1},null,1.4)}
+function exitInspect(quick){if(mode!=='inspect')return;if(orb.glass){orb.glass.visible=true;if(orb.glass.userData.edges)orb.glass.userData.edges.visible=true}mode=prevMode;body.classList.remove('inspect');hsList.forEach(h=>{h.core.visible=h.ring.visible=true});if(!quick)flyTo(Object.assign({direct:1},saved),null,1.3)}
+let toastT;function toast(t){const el=$('#toast');el.textContent=t;el.classList.add('show');clearTimeout(toastT);toastT=setTimeout(()=>el.classList.remove('show'),6500)}
+function begin(free){Music.init();Music.set(Music.on);body.classList.add('on');$('#start').classList.add('gone');if(free){mode='free';tourIdx=0;ui();flyTo(EX.entrance.view);setFree()}else goStop(0)}
+$('#bStart').onclick=()=>begin(false);$('#bFree').onclick=()=>begin(true);
+const togM=()=>{Music.on=!Music.on;if(Music.ctx)Music.set(Music.on);else for(const b of ['#bMusic','#bMusic0'])$(b).setAttribute('aria-pressed',Music.on)};
+$('#bMusic0').onclick=togM;$('#bMusic').onclick=togM;
+$('#bVoice').onclick=()=>{Guide.voiceOn=!Guide.voiceOn;$('#bVoice').setAttribute('aria-pressed',Guide.voiceOn);if(Guide.playing&&!Guide.paused){Guide.tok++;clearTimeout(Guide.timer);clearTimeout(Guide.dog);synth&&synth.cancel();Guide.say()}};
+$('#bNext').onclick=()=>{if(mode!=='tour'){goStop(tourIdx);return}if(tourIdx<TOUR.length-1)goStop(tourIdx+1);else{setFree();toast('Экскурсия завершена. Продолжайте осмотр зала свободно.')}};
+$('#bPrev').onclick=()=>goStop(mode==='tour'?tourIdx-1:tourIdx);
+$('#steps').onclick=e=>{const b=e.target.closest('button');if(b)goStop(+b.dataset.i)};
+$('#bPause').onclick=()=>{if(Guide.playing&&!Guide.paused)Guide.pause();else if(Guide.paused)Guide.resume();else if(mode==='tour')narrate(tourIdx);else if(curEx)listen()};
+$('#bMode').onclick=()=>mode==='free'?goStop(tourIdx):setFree();
+$('#cClose').onclick=closeCard;$('#cInspect').onclick=enterInspect;$('#bBack').onclick=()=>exitInspect();
+function listen(){const e=EX[curEx];const st=TOUR.findIndex(s=>s.ex===curEx);if(mode==='tour'&&st===tourIdx){narrate(st);return}Guide.start(st>=0?TOUR[st].text:e.title+'. '+e.body.join(' '))}
+$('#cListen').onclick=listen;
+
+/* ---------------- input ---------------- */
+const ptr=new Map();let dX=0,dY=0,dT=0,drag=false,pinch=0;const ray=new THREE.Raycaster(),nd=new THREE.Vector2();
+const pdist=()=>{const p=[...ptr.values()];return Math.hypot(p[0].x-p[1].x,p[0].y-p[1].y)};
+function zoomBy(f){if(mode==='inspect'){orb.d=Math.max(orb.min,Math.min(orb.max,orb.d*f))}else zoom=Math.max(.45,Math.min(1.2,zoom*f))}
+function look(dx,dy){if(mode==='intro')return;if(mode==='inspect'){if(tw)return;orb.az+=dx*.006;orb.el=Math.max(.02,Math.min(1.3,orb.el+dy*.005));if(!orb.full){let d=Math.atan2(Math.sin(orb.az-orb.base),Math.cos(orb.az-orb.base));d=Math.max(-1.1,Math.min(1.1,d));orb.az=orb.base+d}return}
+ if(tw)tw.rotFree=true;const k=.0042*cam.fov/60;view.yaw-=dx*k;view.pitch=Math.max(-1.35,Math.min(1.45,view.pitch+dy*k))}
+function pick(e){const r=canvas.getBoundingClientRect();nd.set((e.clientX-r.left)/r.width*2-1,-(e.clientY-r.top)/r.height*2+1);ray.setFromCamera(nd,cam)}
+function hitHS(){if(mode==='inspect'||mode==='intro')return null;const h=ray.intersectObjects(hsList.map(h=>h.core));return h.length?h[0].object.userData.id:null}
+canvas.addEventListener('pointerdown',e=>{canvas.setPointerCapture(e.pointerId);ptr.set(e.pointerId,{x:e.clientX,y:e.clientY});if(ptr.size===1){dX=e.clientX;dY=e.clientY;dT=performance.now();drag=false}else if(ptr.size===2){pinch=pdist();drag=true}});
+canvas.addEventListener('pointermove',e=>{const p=ptr.get(e.pointerId);if(!p){if(e.pointerType==='mouse'){pick(e);const id=hitHS();setHover(id,e)}return}
+ const dx=e.clientX-p.x,dy=e.clientY-p.y;p.x=e.clientX;p.y=e.clientY;
+ if(ptr.size===2){const d=pdist();if(pinch)zoomBy(pinch/d);pinch=d;return}
+ if(!drag&&Math.hypot(e.clientX-dX,e.clientY-dY)>6){drag=true;canvas.classList.add('drag');setHover(null)}if(drag)look(dx,dy)});
+const up=e=>{if(!ptr.has(e.pointerId))return;ptr.delete(e.pointerId);if(!drag&&ptr.size===0&&performance.now()-dT<700)click(e);if(ptr.size===0){drag=false;canvas.classList.remove('drag')}if(ptr.size<2)pinch=0};
+canvas.addEventListener('pointerup',up);canvas.addEventListener('pointercancel',up);
+canvas.addEventListener('wheel',e=>{e.preventDefault();zoomBy(1+Math.max(-.3,Math.min(.3,e.deltaY*.0012)))},{passive:false});
+function setHover(id,e){hover=id;canvas.classList.toggle('hot',!!id);const t=$('#tip');if(id&&e){t.textContent=EX[id].label;t.style.left=Math.min(innerWidth-t.offsetWidth-8,e.clientX+16)+'px';t.style.top=(e.clientY+14)+'px';t.classList.add('show')}else t.classList.remove('show')}
+let mk;function click(e){pick(e);if(mode==='intro'||mode==='inspect')return;const id=hitHS();if(id){openEx(id);return}
+ const hits=ray.intersectObjects([floor,...clickables],true);if(!hits.length)return;let o=hits[0].object;while(o&&!o.userData.ex&&!o.userData.floor)o=o.parent;
+ if(o&&o.userData.ex){openEx(o.userData.ex);return}
+ if(o&&o.userData.floor){const p=clampWalk(V(hits[0].point.x,1.7,hits[0].point.z));mk.position.set(p.x,.03,p.z);mk.userData.t=0;mk.visible=true;flyTo({pos:p,yaw:view.yaw,pitch:Math.min(view.pitch,.5)})}}
+const keys=new Set();addEventListener('keydown',e=>{if(e.target.closest&&e.target.closest('button')&&(e.key===' '||e.key==='Enter'))return;if(e.key==='Escape'){if(mode==='inspect')exitInspect();else closeCard();return}if(e.key===' '&&body.classList.contains('on')){e.preventDefault();$('#bPause').click();return}keys.add(e.key.toLowerCase())});addEventListener('keyup',e=>keys.delete(e.key.toLowerCase()));
+/* minimap */
+const mc=$('#map'),mg=mc.getContext('2d');
+mc.addEventListener('click',e=>{if(mode==='inspect'||mode==='intro')return;const r=mc.getBoundingClientRect(),s=r.width,k=(s/2-6)/R,x=(e.clientX-r.left-s/2)/k,z=(e.clientY-r.top-s/2)/k;mk.position.set(...clampWalk(V(x,1.7,z)).toArray());mk.position.y=.03;mk.userData.t=0;mk.visible=true;const p=clampWalk(V(x,1.7,z));flyTo({pos:p,yaw:view.yaw,pitch:view.pitch})});
+function drawMap(){const s=mc.clientWidth;if(!s)return;const pr=Math.min(2,devicePixelRatio);if(mc.width!==Math.round(s*pr)){mc.width=mc.height=Math.round(s*pr)}mg.setTransform(pr,0,0,pr,0,0);mg.clearRect(0,0,s,s);const c=s/2,k=(s/2-6)/R;
+ mg.fillStyle='rgba(8,20,40,.75)';mg.beginPath();mg.arc(c,c,R*k,0,TAU);mg.fill();mg.strokeStyle='#d4af37';mg.lineWidth=1.5;mg.stroke();
+ for(let b=1;b<8;b++){const a=bayA(b),sp=b===4?21*D:9*D;mg.strokeStyle=b===4?'#e8c860':'#2fa6b2';mg.lineWidth=b===4?4:3.5;mg.beginPath();mg.arc(c,c,R*k-3,a-sp,a+sp);mg.stroke()}
+ mg.strokeStyle='#f8f5ee';mg.lineWidth=3;mg.beginPath();mg.arc(c,c,R*k-3,bayA(0)-8*D,bayA(0)+8*D);mg.stroke();
+ mg.fillStyle='rgba(248,245,238,.22)';mg.beginPath();mg.arc(c,c,2.1*k,0,TAU);mg.fill();
+ for(const h of hsList){if(h.id==='dome')continue;const p=EX[h.id].hs;mg.beginPath();mg.arc(c+p.x*k,c+p.z*k,s>100?3.2:2.4,0,TAU);if(visited.has(h.id)){mg.fillStyle='#d4af37';mg.fill()}else{mg.strokeStyle='#d4af37';mg.lineWidth=1.3;mg.stroke()}}
+ const px=c+view.pos.x*k,py=c+view.pos.z*k,hf=Math.atan(Math.tan(cam.fov*D/2)*cam.aspect),L=s>100?30:20;
+ const gr=mg.createRadialGradient(px,py,0,px,py,L);gr.addColorStop(0,'rgba(212,175,55,.65)');gr.addColorStop(1,'rgba(212,175,55,0)');mg.fillStyle=gr;mg.beginPath();mg.moveTo(px,py);mg.arc(px,py,L,view.yaw-hf,view.yaw+hf);mg.closePath();mg.fill();
+ mg.fillStyle='#f8f5ee';mg.strokeStyle='#0a192f';mg.lineWidth=2;mg.beginPath();mg.arc(px,py,4.5,0,TAU);mg.fill();mg.stroke()}
+
+/* ---------------- loop ---------------- */
+function resize(){const w=innerWidth,h=innerHeight;renderer.setSize(w,h,false);cam.aspect=w/h;cam.updateProjectionMatrix()}
+addEventListener('resize',resize);resize();
+let last=performance.now(),T0=0,fr=0;
+function frame(now){requestAnimationFrame(frame);const dt=Math.min(.05,(now-last)/1000);last=now;T0+=dt;fr++;
+ const asp=innerWidth/innerHeight,base=asp<1?Math.min(88,2*Math.atan(Math.tan(37*D)/asp)/D):(asp<1.4?66:60);cam.fov=base*(mode==='inspect'?1:zoom);
+ if(tw){tw.t+=dt;const k=Math.min(1,tw.t/tw.dur);tw.step(ease(k));if(k>=1){const cb=tw.cb;tw=null;cb&&cb()}}
+ else if(mode==='intro'){const t=T0*.045;view.pos.set(Math.cos(t)*6.6,1.7,Math.sin(t)*6.6);view.yaw=t+PI+.42;view.pitch=.58}
+ else if(mode==='inspect'){view.pos.copy(orbPos());[view.yaw,view.pitch]=lookYP(view.pos,orb.t)}
+ if((mode==='tour'||mode==='free')&&!tw&&keys.size){const f=V(Math.cos(view.yaw),0,Math.sin(view.yaw)),r=V(-Math.sin(view.yaw),0,Math.cos(view.yaw)),m=V(),sp=(keys.has('shift')?5:2.6)*dt;
+  if(keys.has('w')||keys.has('arrowup')||keys.has('ц'))m.add(f);if(keys.has('s')||keys.has('arrowdown')||keys.has('ы'))m.sub(f);if(keys.has('d')||keys.has('в'))m.add(r);if(keys.has('a')||keys.has('ф'))m.sub(r);
+  if(keys.has('arrowleft'))view.yaw-=1.6*dt;if(keys.has('arrowright'))view.yaw+=1.6*dt;if(m.lengthSq()){view.pos.addScaledVector(m.normalize(),sp);clampWalk(view.pos)}}
+ cam.position.copy(view.pos);const cp=Math.cos(view.pitch);cam.lookAt(view.pos.x+Math.cos(view.yaw)*cp,view.pos.y+Math.sin(view.pitch),view.pos.z+Math.sin(view.yaw)*cp);cam.updateProjectionMatrix();
+ for(const h of hsList){const p=.5+.5*Math.sin(T0*3+h.ph),sc=h.s*(hover===h.id?1.35:1)*(1+.12*p);h.core.scale.set(sc,sc,1);const k=(T0*.55+h.ph*.13)%1;h.ring.scale.setScalar(h.s*(.5+k*.9));h.ring.material.opacity=(1-k)*.8}
+ if(dust)dust.material.uniforms.uT.value=T0;shaftMats.forEach(m=>m.uniforms.uT.value=T0);
+ const ch=world.getObjectByName('chand');if(ch&&!reduce)ch.rotation.y=T0*.03;
+ if(mk&&mk.visible){mk.userData.t+=dt;const k=mk.userData.t/1.1;mk.scale.setScalar(1+k*1.5);mk.material.opacity=Math.max(0,1-k);if(k>=1)mk.visible=false}
+ renderer.render(scene,cam);if(fr%2===0&&body.classList.contains('on'))drawMap()}
+
+/* ---------------- build ---------------- */
+(async()=>{
+ prog(12,'Загружаем шрифты для надписей…');
+ try{await Promise.race([Promise.all([document.fonts.load('64px Forum'),document.fonts.load('600 26px Manrope')]),new Promise(r=>setTimeout(r,2500))])}catch(e){}
+ prog(25,'Рисуем гирих, ислими и роспись купола…');await tick();makeTextures();
+ prog(50,'Строим ротонду и купол…');await tick();buildHall();
+ prog(68,'Расставляем экспонаты и макеты…');await tick();buildExhibits();
+ prog(82,'Зажигаем люстру и лучи света…');await tick();buildLight();buildHotspots();
+ mk=mesh(new THREE.RingGeometry(.26,.34,40),new THREE.MeshBasicMaterial({color:0xd4af37,transparent:true,depthWrite:false}),0,.03,0,world);mk.rotation.x=-PI/2;mk.visible=false;
+ prog(92,'Собираем отражения золота…');await tick();
+ try{const pm=new THREE.PMREMGenerator(renderer),q=world.children.find(c=>c.userData.ex==='quran');if(q)q.visible=false;hsList.forEach(h=>{h.core.visible=h.ring.visible=false});dust.visible=false;world.position.y=-5;world.updateMatrixWorld(true);scene.environment=pm.fromScene(scene,.04,.1,100).texture;world.position.y=0;if(q)q.visible=true;hsList.forEach(h=>{h.core.visible=h.ring.visible=true});dust.visible=true;pm.dispose();scene.traverse(o=>{const ms=o.material?(Array.isArray(o.material)?o.material:[o.material]):[];ms.forEach(m=>{if(m.isMeshStandardMaterial)m.envMapIntensity=m.metalness>.5?1:.28})})}catch(e){world.position.y=0}
+ prog(100,'Зал готов. Наденьте наушники для лучшего звука.');
+ $('#bStart').disabled=false;$('#bFree').disabled=false;ui();requestAnimationFrame(frame);
+ window.__museum={EX,TOUR,goStop,setFree,openEx,enterInspect,exitInspect,view,get mode(){return mode},get busy(){return !!tw},get fps(){return fr/T0}};
+})();
+}
+</script>
+</body>
+</html>
